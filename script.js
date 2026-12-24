@@ -27,14 +27,14 @@ const NEW_YEAR_CONFIG = {
   ],
   fireworkWishes: [
     "旧年翻篇，烟火升起，新的一页有你。",
-    "从 2025 初冬走到 2027，每一步都算数。",
+    "从 2025 初冬走到今天，每一步都算数。",
     "愿今夜的每一束光，都落在你眼底。",
     "新年快乐，愿我们依然在彼此身边。"
   ],
   fortunes: [
     {
       tag: "I · PEACE · 平安",
-      text: "愿 2027 的每一阵风都温柔待你，四季顺遂，灯火可亲，所有奔波都有安稳归处。"
+      text: "愿新一年的每一阵风都温柔待你，四季顺遂，灯火可亲，所有奔波都有安稳归处。"
     },
     {
       tag: "II · JOY · 欢喜",
@@ -42,7 +42,7 @@ const NEW_YEAR_CONFIG = {
     },
     {
       tag: "III · TOGETHER · 相伴",
-      text: "把 2026 的故事收好，把 2027 的空白留给我们。往后的每一个新年，YG 都在。"
+      text: "把旧年的故事收好，把新年的空白留给我们。往后的每一个新年，YG 都在。"
     }
   ]
 };
@@ -83,10 +83,11 @@ function getNewYearStatus(now) {
 // ===== Live Clocks & Auto Year Rollover =====
 let newYearBurstDone = false;
 
-function updateLiveClocks() {
-  const now = new Date();
-  const status = getNewYearStatus(now);
+function updateLiveClocks(now, status) {
 
+  const angle = (now.getSeconds()/59 - .5) * 2.56;
+  document.getElementById("secondHand").setAttribute("transform",
+    `translate(${146*Math.sin(angle)} ${146*(1-Math.cos(angle))})`);
   // Elapsed since 2025-11-13
   const start = parseLocalMidnight(NEW_YEAR_CONFIG.milestones[0]);
   const totalSec = Math.floor(Math.max(0, now - start) / 1000);
@@ -118,7 +119,7 @@ function updateLiveClocks() {
 
   if (status.isNewYear) {
     if (coverEyebrow) coverEyebrow.textContent = `HAPPY NEW YEAR · ${status.year}`;
-    if (heroTitle) heroTitle.innerHTML = `元旦<em>快乐</em>`;
+    if (heroTitle && !heroTitle.textContent.includes("快乐")) heroTitle.innerHTML = `元旦<em>快乐</em>`;
     if (heroCountdown) heroCountdown.hidden = true;
     if (heroCountdownLabel) heroCountdownLabel.textContent = `${status.year} 新年第一天 · 愿岁岁平安`;
     if (nyLiveLine) nyLiveLine.textContent = `元旦快乐 ${NEW_YEAR_CONFIG.herName} · 往后岁岁年年`;
@@ -128,8 +129,8 @@ function updateLiveClocks() {
       launchFireworkBurst(4);
     }
   } else {
-    if (coverEyebrow) coverEyebrow.textContent = `NEW YEAR'S EVE · ${status.toYear}`;
-    if (heroTitle) heroTitle.innerHTML = `跨向新的<em>一年</em>`;
+    if (coverEyebrow) coverEyebrow.textContent = `Y & U · COUNTDOWN`;
+    if (heroTitle && !heroTitle.textContent.includes("跨向")) heroTitle.innerHTML = `跨向新的<em>一年</em>`;
     if (heroCountdown) heroCountdown.hidden = false;
     if (heroCountdownLabel) heroCountdownLabel.textContent = `距离 ${status.toYear} 新年零点还有`;
     document.getElementById("cdDays").textContent = pad2(status.days);
@@ -162,8 +163,7 @@ function updateLiveClocks() {
   });
 }
 
-updateLiveClocks();
-setInterval(updateLiveClocks, 250);
+
 
 // ===== Gentle Web Audio Chime Synth (Zero external assets) =====
 const soundEngine = (() => {
@@ -257,9 +257,20 @@ let currentScene = 0;
 
 function goToScene(index) {
   if (index < 0 || index >= scenes.length || index === currentScene) return;
+  if (index === 0) {
+    holdVal = 0;
+    stopHold();
+    fwCount = 0;
+    document.getElementById("fwHint").innerHTML = initialHint;
+    skyReticle.classList.remove("hidden");
+    floatingWish.classList.remove("show");
+  }
   currentScene = index;
   document.body.dataset.scene = String(index);
-  scenes.forEach((s, i) => s.classList.toggle("active", i === index));
+  scenes.forEach((s, i) => {
+    s.inert = i !== index;
+    s.classList.toggle("active", i === index);
+  });
   railDots.forEach((d, i) => d.classList.toggle("active", i === index));
   if (index === 1) launchFireworkBurst(2);
   if (index === 5) launchFireworkBurst(3);
@@ -269,6 +280,7 @@ railDots.forEach((d) => d.addEventListener("click", () => goToScene(Number(d.dat
 document.querySelectorAll(".next-btn").forEach((b) => b.addEventListener("click", () => goToScene(Number(b.dataset.next))));
 document.getElementById("replayBtn").addEventListener("click", () => goToScene(0));
 
+scenes.forEach((s,i) => s.inert = i !== 0);
 let touchStartY = 0;
 let touchStartX = 0;
 document.getElementById("app").addEventListener("touchstart", (e) => {
@@ -276,6 +288,8 @@ document.getElementById("app").addEventListener("touchstart", (e) => {
   touchStartX = e.touches[0].clientX;
 }, { passive: true });
 document.getElementById("app").addEventListener("touchend", (e) => {
+  const scene = scenes[currentScene];
+  if (scene.scrollHeight > scene.clientHeight + 1 || e.target.closest(".letter-inner,input,button")) return;
   const dy = touchStartY - e.changedTouches[0].clientY;
   const dx = Math.abs(touchStartX - e.changedTouches[0].clientX);
   if (dx > 60 || Math.abs(dy) < 64 || currentScene === 0) return;
@@ -295,6 +309,7 @@ function showToast(text) {
 }
 
 // ===== Fullscreen Sky Canvas: Stars, Rising Lantern Embers, Fireworks =====
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const skyCanvas = document.getElementById("skyCanvas");
 const skyCtx = skyCanvas.getContext("2d");
 let W = 0;
@@ -338,6 +353,7 @@ for (let i = 0; i < 34; i++) {
 
 function spawnFirework(x, y, palette) {
   const colors = palette || ["#fff2d6", "#e9c47f", "#f08a6c", "#d94b43", "#ffd88a"];
+  if (fireworks.length > 700 || reducedMotion.matches) return;
   const count = 56;
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
@@ -399,7 +415,7 @@ function drawSky() {
     p.py = p.y;
     p.x += p.vx;
     p.y += p.vy;
-    p.vy += 0.036;
+    p.vy += p.heart ? .008 : .036;
     p.vx *= 0.985;
     p.life -= p.decay;
     if (p.life <= 0) {
@@ -426,9 +442,22 @@ function drawSky() {
     spawnFirework(W * (0.16 + Math.random() * 0.68), H * (0.14 + Math.random() * 0.3));
   }
 
-  requestAnimationFrame(drawSky);
+  if (!reducedMotion.matches) requestAnimationFrame(drawSky);
 }
 drawSky();
+reducedMotion.addEventListener("change", () => { if (!reducedMotion.matches) drawSky(); });
+
+function heartBurst() {
+  if (reducedMotion.matches) return;
+  const scale = Math.min(W, H * .65) / 1550;
+  for (let i = 0; i < 120; i++) {
+    const t = i * Math.PI / 60;
+    const vx = 16 * Math.sin(t)**3 * scale;
+    const vy = -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)) * scale;
+    fireworks.push({x:W/2,y:H*.34,vx,vy,life:1,decay:.009,
+      color:i%2 ? "#ffd99c" : "#ff827b",size:1.8,heart:true});
+  }
+}
 
 // ===== Scene 0: Hold-to-Ignite Opening Ritual =====
 const igniteBtn = document.getElementById("igniteBtn");
@@ -450,7 +479,7 @@ function completeOpening() {
 
 function startHold(e) {
   e.preventDefault();
-  if (holdVal >= 100) return;
+  if (holdVal >= 100 || e.repeat) return;
   igniteBtn.classList.add("holding");
   clearInterval(holdTimer);
   holdTimer = setInterval(() => {
@@ -471,13 +500,17 @@ function stopHold() {
   }
 }
 
+igniteBtn.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") startHold(e);
+});
+igniteBtn.addEventListener("keyup", stopHold);
+igniteBtn.addEventListener("blur", stopHold);
 igniteBtn.addEventListener("pointerdown", startHold);
 igniteBtn.addEventListener("pointerup", stopHold);
 igniteBtn.addEventListener("pointerleave", stopHold);
 igniteBtn.addEventListener("pointercancel", stopHold);
 document.getElementById("quickEnterBtn").addEventListener("click", () => {
-  soundEngine.start();
-  launchFireworkBurst(2);
+  soundEngine.stop();
   goToScene(1);
 });
 
@@ -485,7 +518,7 @@ document.getElementById("quickEnterBtn").addEventListener("click", () => {
 const fireworkStage = document.getElementById("fireworkStage");
 const skyReticle = document.getElementById("skyReticle");
 const floatingWish = document.getElementById("floatingWish");
-const fwCountEl = document.getElementById("fwCount");
+const initialHint = document.getElementById("fwHint").innerHTML;
 let fwCount = 0;
 let wishTimer = null;
 
@@ -495,20 +528,25 @@ function igniteSkyAt(x, y) {
   navigator.vibrate?.(14);
   skyReticle?.classList.add("hidden");
   fwCount++;
-  fwCountEl.textContent = String(Math.min(fwCount, 3));
+  if (fwCount < 3) document.getElementById("fwCount").textContent = fwCount;
+  if (fwCount === 3) {
+    document.getElementById("fwHint").textContent = "三束烟火已点亮 · YG ♡ UU";
+    heartBurst();
+  }
 
   const line = NEW_YEAR_CONFIG.fireworkWishes[(fwCount - 1) % NEW_YEAR_CONFIG.fireworkWishes.length];
-  floatingWish.textContent = line;
+  floatingWish.textContent = fwCount === 3 ? "UU，第三束烟火，是我的心愿。" : line;
   floatingWish.classList.add("show");
   clearTimeout(wishTimer);
   wishTimer = setTimeout(() => floatingWish.classList.remove("show"), 2600);
 }
 
-fireworkStage.addEventListener("pointerdown", (e) => {
+fireworkStage.addEventListener("click", (e) => {
   igniteSkyAt(e.clientX, e.clientY);
 });
 fireworkStage.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
     igniteSkyAt(W * 0.5, H * 0.42);
   }
 });
@@ -523,6 +561,7 @@ let typeTimer = null;
 
 function typeLetter(text) {
   clearTimeout(typeTimer);
+  document.querySelector(".letter-inner").scrollTop = 0;
   letterBody.textContent = "";
   let i = 0;
   function next() {
@@ -531,6 +570,9 @@ function typeLetter(text) {
       letterBody.textContent += text[i];
       i++;
       typeTimer = setTimeout(next, text[i - 1] === "\n" ? 190 : 40);
+    } else {
+      typeTimer = null;
+      envelopeTip.textContent = "上下滑动读信 · 轻点收起";
     }
   }
   next();
@@ -538,16 +580,22 @@ function typeLetter(text) {
 
 function toggleEnvelope() {
   if (openingBusy) return;
+  if (typeTimer) {
+    clearTimeout(typeTimer);
+    typeTimer = null;
+    letterBody.textContent = NEW_YEAR_CONFIG.letterLines.join("\n");
+    envelopeTip.textContent = "上下滑动读信 · 轻点收起";
+    return;
+  }
   if (!letterOpened) {
     openingBusy = true;
     letterOpened = true;
-    soundEngine.start();
     navigator.vibrate?.([16, 24, 36]);
     nyEnvelope.classList.add("flap-open");
     envelopeTip.textContent = "朱砂已启 · 信笺展开中";
     setTimeout(() => {
       nyEnvelope.classList.add("letter-out");
-      envelopeTip.textContent = `慢慢读，写给 ${NEW_YEAR_CONFIG.herName} 的`;
+      envelopeTip.textContent = "轻点显示全文 · 上下滑动读信";
       launchFireworkBurst(1);
       setTimeout(() => {
         typeLetter(NEW_YEAR_CONFIG.letterLines.join("\n"));
@@ -597,10 +645,18 @@ const ticketWishText = document.getElementById("ticketWishText");
 const saveTicketBtn = document.getElementById("saveTicketBtn");
 const fireworkBtn = document.getElementById("fireworkBtn");
 const ticketCard = document.getElementById("ticketCard");
-const WISH_KEY = "yu_new_year_2027_wish";
+const wishKey = () => `yu_new_year_${getNewYearStatus(new Date()).toYear}_wish`;
 
-const savedWish = localStorage.getItem(WISH_KEY);
-if (savedWish) ticketWishText.textContent = savedWish;
+const defaultWish = ticketWishText.textContent;
+function loadWish() {
+  ticketWishText.textContent = defaultWish;
+  try {
+    ticketWishText.textContent = localStorage.getItem(wishKey()) || defaultWish;
+  } catch { /* Storage may be blocked by the browser. */ }
+}
+wishInput.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.isComposing) sendWishBtn.click();
+});
 
 sendWishBtn.addEventListener("click", () => {
   const val = wishInput.value.trim();
@@ -608,10 +664,12 @@ sendWishBtn.addEventListener("click", () => {
     wishInput.focus();
     return;
   }
-  localStorage.setItem(WISH_KEY, val);
+  let saved = true;
+  try { localStorage.setItem(wishKey(), val); } catch { saved = false; }
+  wishInput.blur();
   ticketWishText.textContent = val;
   wishInput.value = "";
-  showToast("新年心愿已封存入车票");
+  showToast(saved ? "新年心愿已封存入车票" : "本机存储不可用，请保存车票图片");
   navigator.vibrate?.([18, 28, 38]);
   launchFireworkBurst(3);
 });
@@ -639,10 +697,11 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 saveTicketBtn.addEventListener("click", () => {
   const status = getNewYearStatus(new Date());
   const c = document.createElement("canvas");
-  c.width = 960;
-  c.height = 600;
+  c.width = 1920;
+  c.height = 1200;
   const ctx = c.getContext("2d");
 
+  ctx.scale(2, 2);
   const bg = ctx.createLinearGradient(0, 0, 960, 600);
   bg.addColorStop(0, "#1b1535");
   bg.addColorStop(0.55, "#110d24");
@@ -696,7 +755,7 @@ saveTicketBtn.addEventListener("click", () => {
 
   ctx.fillStyle = "#fae8c2";
   ctx.font = "400 32px Georgia, serif";
-  const wish = ticketWishText.textContent || "愿新的一年平安顺遂，烟火落满人间，我们依然在彼此身边。";
+  const wish = wishInput.value.trim() || ticketWishText.textContent || "愿新的一年平安顺遂，烟火落满人间，我们依然在彼此身边。";
   wrapText(ctx, wish, 78, 372, 800, 48);
 
   ctx.strokeStyle = "rgba(233, 196, 127, 0.28)";
@@ -718,12 +777,11 @@ saveTicketBtn.addEventListener("click", () => {
   ctx.fillText(daysText, 380, 532);
   ctx.fillText("YG → UU", 690, 532);
 
-  const link = document.createElement("a");
+  const link = document.getElementById("downloadPass");
   link.download = `Y-and-U-NewYear-${status.toYear}.png`;
   link.href = c.toDataURL("image/png");
-  link.click();
-
-  document.getElementById("saveHint").textContent = "高清新年车票已导出（微信内也可直接截图留念）";
+  document.getElementById("passImage").src = link.href;
+  document.getElementById("passPreview").showModal();
 });
 
 // ===== Subtle 3D Foil Tilt for Ticket & Hero =====
@@ -743,3 +801,64 @@ window.addEventListener("pointermove", (e) => {
   const ny = (e.clientY / window.innerHeight - 0.5) * 2;
   applyTilt(nx * 0.75, ny * 0.75);
 }, { passive: true });
+
+// Preview uses its own deadline. The real countdown always takes priority.
+const midnight = document.getElementById("midnight");
+const passPreview = document.getElementById("passPreview");
+document.getElementById("closePass").onclick = () => passPreview.close();
+document.getElementById("exitMoment").onclick = () => midnight.close();
+let previewEnd = 0;
+let dismissedYear = 0;
+let displayedYear = 0;
+let liveMoment = false;
+let lastSecond = -1;
+
+midnight.addEventListener("close", () => {
+  if (liveMoment) dismissedYear = displayedYear;
+  previewEnd = 0;
+});
+document.getElementById("preview").onclick = () => {
+  previewEnd = Math.floor(Date.now()/1000)*1000 + 10000;
+  lastSecond = -1;
+  tick();
+};
+
+function tick() {
+  const now = new Date();
+  const second = Math.floor(now.getTime()/1000);
+  if (second === lastSecond) return;
+  lastSecond = second;
+  const status = getNewYearStatus(now);
+  if (displayedYear !== status.toYear) {
+    displayedYear = status.toYear;
+    loadWish();
+    document.title = `Happy New Year ${displayedYear} · Y & U`;
+    document.querySelector(".ticket-label").textContent = `${displayedYear} WISH`;
+    document.querySelector('.scene[data-scene="2"] .eyebrow').textContent = `02 · 2025.11.13 — ${displayedYear}`;
+  }
+  updateLiveClocks(now, status);
+  const remaining = Math.ceil((new Date(displayedYear, 0, 1) - now)/1000);
+  liveMoment = remaining <= 10 && remaining > -6 && dismissedYear !== displayedYear;
+  if (liveMoment) previewEnd = 0;
+  const left = liveMoment ? remaining : Math.ceil((previewEnd - now)/1000);
+  if (left <= -6) {
+    if (midnight.open) midnight.close();
+    return;
+  }
+  if (!midnight.open) midnight.showModal();
+  const arrived = left <= 0;
+  if (arrived && !midnight.classList.contains("arrived")) {
+    heartBurst();
+    if (!liveMoment) launchFireworkBurst(4);
+  }
+  midnight.classList.toggle("arrived", arrived);
+  document.getElementById("momentLabel").textContent = liveMoment ? "Y & U · MIDNIGHT" : "零点预演 · Y & U";
+  document.getElementById("momentNumber").textContent = arrived ? displayedYear : left;
+  document.getElementById("momentLine").textContent = arrived
+    ? `新年快乐，${NEW_YEAR_CONFIG.herName}。今年也牵紧我的手。`
+    : "和我一起，数到新年";
+}
+
+tick();
+setInterval(tick, 200);
+document.addEventListener("visibilitychange", tick);

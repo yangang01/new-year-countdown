@@ -1313,3 +1313,38 @@ body[data-scene="5"] .ambient-layer {
   .fortune-slip { height: 190px; }
   .fortune-slip:nth-child(2) { height: 210px; }
 }
+
+/* The arc tracks the current minute. */
+.dial { position:relative; width:min(80vw, 370px, 40svh); aspect-ratio:320/140; margin:0 auto 6px; }
+.dial svg { position:absolute; inset:0; width:100%; color:var(--gold); }
+#secondHand { filter:drop-shadow(0 0 4px #ffca6b); }
+.dial .hero-year { position:absolute; bottom:0; width:100%; margin:0; font-size:min(21vw,96px,10.3svh); }
+.hero-stage { flex:none; margin-block:auto; }
+.scene[data-scene="0"] { justify-content:flex-start; }
+.hero-countdown div { background:linear-gradient(#f4cb8014,transparent); border-radius:4px; }
+.chapter-rail { right:1px; gap:0; }
+.rail-dot,.rail-dot.active { width:28px; height:32px; display:grid; place-items:center; border:0; background:none; }
+.rail-dot::after { content:""; width:5px; height:5px; border-radius:100%; border:1px solid #edcb8677; }
+.rail-dot.active::after { background:var(--gold); transform:rotate(45deg); border-radius:0; box-shadow:0 0 10px #edcb8688; }
+.letter-inner { height:calc(100% - 12px); overscroll-behavior:contain; }
+.letter-inner > * { flex-shrink:0; }
+.ticket-card { overflow-wrap:anywhere; }
+#preview { pointer-events:auto; color:var(--gold-soft); background:none; border:none; font:14px var(--serif); letter-spacing:.15em; padding:12px; cursor:pointer; }
+dialog { color:var(--ink); background:transparent; border:none; text-align:center; width:min(95vw,540px); padding:8px; font:15px var(--serif); }
+dialog::backdrop { background:#080614cf; }
+#midnight::backdrop { background:#08061433; }
+body:has(#midnight[open]) :is(#app,header,.chapter-rail,.sky-toast) { visibility:hidden; }
+#momentNumber { font:normal min(30vw,160px) var(--serif); color:var(--gold-soft); text-shadow:0 0 36px #ffb75a88; }
+#midnight.arrived #momentNumber { font-size:min(19vw,100px); }
+#momentLine { letter-spacing:.12em; margin:12px 0 42px; }
+#passImage { display:block; width:100%; border-radius:15px; -webkit-touch-callout:default; user-select:auto; }
+#downloadPass { text-decoration:none; margin-right:10px; }
+@media(max-height:720px){
+  .hero-lead { margin:0 0 8px; }
+  .hairline-rule { margin:8px auto; }
+  .hero-countdown { margin-bottom:10px; }
+  .subtle-enter { margin-top:4px; }
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after { animation:none!important; transition:none!important; }
+}

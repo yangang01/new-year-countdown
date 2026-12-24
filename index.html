@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#080714" />
   <title>Happy New Year 2027 · Y &amp; U</title>
   <link rel="stylesheet" href="./style.css" />
@@ -54,7 +54,16 @@
     <section class="scene active" data-scene="0">
       <div class="hero-stage">
         <p class="eyebrow" id="coverEyebrow">NEW YEAR'S EVE · COUNTDOWN</p>
-        <div class="hero-year" id="heroYear">2027</div>
+        <div class="dial">
+          <svg viewBox="0 0 320 140" aria-hidden="true" fill="none" stroke="currentColor">
+            <path d="M12 132 A154 154 0 0 1 308 132" opacity=".4"/>
+            <path d="M20 132 A146 146 0 0 1 300 132" stroke-width="7" stroke-dasharray=".8 6.6"/>
+            <path d="M34 132 A133 133 0 0 1 286 132" opacity=".26"/>
+            <path d="M160 1 Q161 16 171 18 Q161 20 160 35 Q159 20 149 18 Q159 16 160 1" fill="currentColor"/>
+            <circle id="secondHand" cx="160" cy="27" r="3" fill="#fff3d4"/>
+          </svg>
+          <div class="hero-year" id="heroYear">2027</div>
+        </div>
         <h1 class="display-title" id="heroTitle">跨向新的<em>一年</em></h1>
         <div class="hairline-rule"></div>
 
@@ -86,7 +95,7 @@
 
         <p class="hold-caption" id="holdCaption">长按点燃第一束跨年烟火</p>
         <p class="cover-live-meta" id="coverLiveText">SINCE 2025.11.13 · DAY 000</p>
-        <button class="subtle-enter" id="quickEnterBtn" type="button">直接进入</button>
+        <button class="subtle-enter" id="quickEnterBtn" type="button">静音进入</button>
       </div>
     </section>
 
@@ -106,7 +115,8 @@
       </div>
 
       <div class="scene-foot overlay-foot">
-        <p class="soft-caption" id="fwHint">轻点任意位置绽放烟火 · 已点燃（<span id="fwCount">0</span>/3）</p>
+        <button id="preview" type="button">预演零点倒数</button>
+        <p class="soft-caption" id="fwHint">点亮三束烟火，收下一份惊喜（<span id="fwCount">0</span>/3）</p>
         <button class="text-cta next-btn" data-next="2" type="button">
           <span>翻阅岁月星历</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -237,7 +247,7 @@
     <section class="scene" data-scene="4">
       <div class="scene-head">
         <p class="eyebrow">04 · THREE FORTUNES</p>
-        <h2 class="serif-title">轻点签文，收下 2027 上上签</h2>
+        <h2 class="serif-title">轻点签文，收下新年上上签</h2>
       </div>
 
       <div class="slips-row" id="slipsRow">
@@ -266,12 +276,12 @@
 
       <div class="slip-reading" id="slipReading" aria-live="polite">
         <p class="slip-reading-tag" id="slipReadingTag">NEW YEAR FORTUNE</p>
-        <p class="slip-reading-text" id="slipReadingText">点击上方任意一支竹签，拆开属于你的 2027 祝愿。</p>
+        <p class="slip-reading-text" id="slipReadingText">点击上方任意一支竹签，拆开属于你的新年祝愿。</p>
       </div>
 
       <div class="scene-foot">
         <button class="text-cta next-btn" data-next="5" type="button">
-          <span>领取 2027 新年车票</span>
+          <span>领取新年车票</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
       </div>
@@ -281,7 +291,7 @@
     <section class="scene" data-scene="5">
       <div class="scene-head">
         <p class="eyebrow">05 · NEW YEAR PASS</p>
-        <h2 class="serif-title">封存你的 2027 新年心愿</h2>
+        <h2 class="serif-title">封存你的新年心愿</h2>
       </div>
 
       <div class="wish-panel">
@@ -291,7 +301,7 @@
             class="wish-input"
             type="text"
             maxlength="36"
-            placeholder="写下一句带往 2027 年的愿望…"
+            placeholder="写下一句带往新年的愿望…"
           />
           <button id="sendWishBtn" class="gold-pill-btn small" type="button">封存</button>
         </div>
@@ -350,7 +360,7 @@
           <button id="fireworkBtn" class="ghost-btn" type="button">再放烟花</button>
           <button id="replayBtn" class="ghost-btn" type="button">重回序幕</button>
         </div>
-        <p class="save-hint" id="saveHint">微信内可直接截图留念 · 浏览器支持一键导出 PNG</p>
+        <p class="save-hint" id="saveHint">心愿仅保存在本机浏览器 · 可长按保存图片</p>
       </div>
 
       <footer class="footer-note">
@@ -359,6 +369,18 @@
     </section>
   </main>
 
+  <dialog id="midnight" aria-label="零点倒数">
+    <p class="eyebrow" id="momentLabel"></p>
+    <div id="momentNumber" aria-live="polite"></div>
+    <p id="momentLine"></p>
+    <button class="ghost-btn" id="exitMoment">返回</button>
+  </dialog>
+  <dialog id="passPreview" aria-label="车票预览">
+    <img alt="新年纪念车票" id="passImage">
+    <p>长按图片保存，或点击下载</p>
+    <a class="gold-pill-btn" id="downloadPass">下载 PNG</a>
+    <button class="ghost-btn" id="closePass">返回</button>
+  </dialog>
   <script src="./script.js"></script>
 </body>
 </html>
