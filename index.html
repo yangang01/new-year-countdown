@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#180c21">
+  <title>元旦倒计时</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="countdown.js" defer></script>
+</head>
+<body>
+  <main>
+    <p class="year" id="year"></p>
+    <h1>元旦倒计时</h1>
+    <p id="message" role="status">正在读取本地时间…</p>
+    <dl id="countdown" hidden>
+      <div><dt>天</dt><dd id="days">00</dd></div>
+      <div><dt>小时</dt><dd id="hours">00</dd></div>
+      <div><dt>分钟</dt><dd id="minutes">00</dd></div>
+      <div><dt>秒</dt><dd id="seconds">00</dd></div>
+    </dl>
+    <noscript><p>启用 JavaScript 即可查看倒计时。</p></noscript>
+  </main>
+</body>
+</html>

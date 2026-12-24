@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #fff4de;
+  background: #180c21;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 15%, #632b40, transparent 70%);
+}
+main {
+  box-sizing: border-box;
+  width: min(100%, 48rem);
+  padding: 3rem 1rem;
+  text-align: center;
+}
+.year {
+  margin: 0;
+  color: #ffd28d;
+  font-family: Georgia, "Songti SC", serif;
+  font-size: clamp(5rem, 19vw, 11rem);
+  line-height: 0.95;
+}
+h1 { font-size: clamp(1.9rem, 6vw, 3rem); }
+#message { color: #f3d6e5; }
+dl:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.3rem, 2vw, 1rem);
+  margin: 2rem auto 0;
+}
+dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.4rem;
+  padding: 1rem 0;
+  border: 1px solid #8d556d;
+  border-radius: 0.9rem;
+  background: #2e142d;
+}
+dt { color: #f3d6e5; }
+dd {
+  margin: 0;
+  font-size: clamp(1.4rem, 5vw, 3rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
