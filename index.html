@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#080714" />
   <title>Happy New Year 2027 · Y &amp; U</title>
+  <meta name="description" content="一份送给 UU 的元旦跨年互动 H5，记录 2025.11.13 以来的每个心动时刻，一起倒数跨向新年。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Happy New Year 2027 · Y &amp; U" />
+  <meta property="og:description" content="旧年翻篇，烟火升起，新的一页想和 UU 一起写。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080714'/%3E%3Cpath d='M32 10 Q34 28 52 32 Q34 36 32 54 Q30 36 12 32 Q30 28 32 10Z' fill='%23e9c47f'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body data-scene="0">
@@ -95,7 +100,7 @@
 
         <p class="hold-caption" id="holdCaption">长按点燃第一束跨年烟火</p>
         <p class="cover-live-meta" id="coverLiveText">SINCE 2025.11.13 · DAY 000</p>
-        <button class="subtle-enter" id="quickEnterBtn" type="button">静音进入</button>
+        <button class="subtle-enter" id="quickEnterBtn" type="button">安静进入</button>
       </div>
     </section>
 
@@ -115,7 +120,7 @@
       </div>
 
       <div class="scene-foot overlay-foot">
-        <button id="preview" type="button">预演零点倒数</button>
+        <button id="preview" type="button">提前感受零点十秒</button>
         <p class="soft-caption" id="fwHint">点亮三束烟火，收下一份惊喜（<span id="fwCount">0</span>/3）</p>
         <button class="text-cta next-btn" data-next="2" type="button">
           <span>翻阅岁月星历</span>
@@ -277,6 +282,7 @@
       <div class="slip-reading" id="slipReading" aria-live="polite">
         <p class="slip-reading-tag" id="slipReadingTag">NEW YEAR FORTUNE</p>
         <p class="slip-reading-text" id="slipReadingText">点击上方任意一支竹签，拆开属于你的新年祝愿。</p>
+        <p class="slip-progress" id="slipProgress">已收下（0/3）</p>
       </div>
 
       <div class="scene-foot">
@@ -369,12 +375,12 @@
     </section>
   </main>
 
-  <dialog id="midnight" aria-label="零点倒数">
+  <div id="midnight" class="midnight-overlay" role="dialog" aria-modal="true" aria-label="零点倒数" hidden>
     <p class="eyebrow" id="momentLabel"></p>
     <div id="momentNumber" aria-live="polite"></div>
     <p id="momentLine"></p>
-    <button class="ghost-btn" id="exitMoment">返回</button>
-  </dialog>
+    <button class="ghost-btn" id="exitMoment" type="button">返回</button>
+  </div>
   <dialog id="passPreview" aria-label="车票预览">
     <img alt="新年纪念车票" id="passImage">
     <p>长按图片保存，或点击下载</p>

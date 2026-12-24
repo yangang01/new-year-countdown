@@ -226,6 +226,20 @@ const soundEngine = (() => {
     playNote(notes[Math.floor(Math.random() * notes.length)], 0.03, 0.9);
   }
 
+  function playCountdownTick() {
+    if (!isPlaying) return;
+    ensureCtx();
+    playNote(880, 0.055, 0.28);
+  }
+
+  function playMidnightChord() {
+    if (!isPlaying) return;
+    ensureCtx();
+    [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
+      setTimeout(() => playNote(freq, 0.05, 2.8), i * 55);
+    });
+  }
+
   function start() {
     ensureCtx();
     if (!ctx || isPlaying) return;
@@ -247,7 +261,7 @@ const soundEngine = (() => {
   }
 
   btn.addEventListener("click", () => (isPlaying ? stop() : start()));
-  return { start, stop, playSparkChime };
+  return { start, stop, playSparkChime, playCountdownTick, playMidnightChord };
 })();
 
 // ===== Scene Navigation =====
@@ -264,6 +278,12 @@ function goToScene(index) {
     document.getElementById("fwHint").innerHTML = initialHint;
     skyReticle.classList.remove("hidden");
     floatingWish.classList.remove("show");
+    drawnSlips.clear();
+    slipButtons.forEach((b) => {
+      b.classList.remove("drawn", "seen");
+      b.querySelector(".slip-action").textContent = "轻启";
+    });
+    slipProgress.textContent = "已收下（0/3）";
   }
   currentScene = index;
   document.body.dataset.scene = String(index);
@@ -509,6 +529,7 @@ igniteBtn.addEventListener("pointerdown", startHold);
 igniteBtn.addEventListener("pointerup", stopHold);
 igniteBtn.addEventListener("pointerleave", stopHold);
 igniteBtn.addEventListener("pointercancel", stopHold);
+igniteBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 document.getElementById("quickEnterBtn").addEventListener("click", () => {
   soundEngine.stop();
   goToScene(1);
@@ -621,16 +642,29 @@ nyEnvelope.addEventListener("keydown", (e) => {
 // ===== Scene 4: Three Fortune Slips =====
 const slipReadingTag = document.getElementById("slipReadingTag");
 const slipReadingText = document.getElementById("slipReadingText");
+const slipProgress = document.getElementById("slipProgress");
 const slipButtons = Array.from(document.querySelectorAll(".fortune-slip"));
+const drawnSlips = new Set();
 
 slipButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     const idx = Number(btn.dataset.slip);
     const data = NEW_YEAR_CONFIG.fortunes[idx];
     if (!data) return;
-    slipButtons.forEach((b, i) => b.classList.toggle("drawn", i === idx));
+    drawnSlips.add(idx);
+    slipButtons.forEach((b, i) => {
+      b.classList.toggle("drawn", i === idx);
+      if (drawnSlips.has(i)) {
+        b.classList.add("seen");
+        b.querySelector(".slip-action").textContent = i === idx ? "已启" : "已阅";
+      }
+    });
     slipReadingTag.textContent = data.tag;
     slipReadingText.textContent = data.text;
+    const count = drawnSlips.size;
+    slipProgress.textContent = count === slipButtons.length
+      ? "三支上上签已集齐 · 愿新年全都实现 ✦"
+      : `已收下（${count}/${slipButtons.length}）· 其余竹签也能轻启`;
     const rect = btn.getBoundingClientRect();
     spawnFirework(rect.left + rect.width / 2, rect.top + 36, ["#fff2d6", "#e9c47f", "#f08a6c"]);
     soundEngine.playSparkChime();
@@ -658,20 +692,26 @@ wishInput.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.isComposing) sendWishBtn.click();
 });
 
+function sealWish(val, { silentToast = false } = {}) {
+  let saved = true;
+  try { localStorage.setItem(wishKey(), val); } catch { saved = false; }
+  wishInput.blur();
+  ticketWishText.textContent = val;
+  wishInput.value = "";
+  if (!silentToast) {
+    showToast(saved ? "新年心愿已封存入车票" : "本机存储不可用，请保存车票图片");
+    navigator.vibrate?.([18, 28, 38]);
+    launchFireworkBurst(3);
+  }
+}
+
 sendWishBtn.addEventListener("click", () => {
   const val = wishInput.value.trim();
   if (!val) {
     wishInput.focus();
     return;
   }
-  let saved = true;
-  try { localStorage.setItem(wishKey(), val); } catch { saved = false; }
-  wishInput.blur();
-  ticketWishText.textContent = val;
-  wishInput.value = "";
-  showToast(saved ? "新年心愿已封存入车票" : "本机存储不可用，请保存车票图片");
-  navigator.vibrate?.([18, 28, 38]);
-  launchFireworkBurst(3);
+  sealWish(val);
 });
 
 fireworkBtn.addEventListener("click", () => {
@@ -695,6 +735,8 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 saveTicketBtn.addEventListener("click", () => {
+  const pendingWish = wishInput.value.trim();
+  if (pendingWish) sealWish(pendingWish, { silentToast: true });
   const status = getNewYearStatus(new Date());
   const c = document.createElement("canvas");
   c.width = 1920;
@@ -755,7 +797,7 @@ saveTicketBtn.addEventListener("click", () => {
 
   ctx.fillStyle = "#fae8c2";
   ctx.font = "400 32px Georgia, serif";
-  const wish = wishInput.value.trim() || ticketWishText.textContent || "愿新的一年平安顺遂，烟火落满人间，我们依然在彼此身边。";
+  const wish = ticketWishText.textContent || "愿新的一年平安顺遂，烟火落满人间，我们依然在彼此身边。";
   wrapText(ctx, wish, 78, 372, 800, 48);
 
   ctx.strokeStyle = "rgba(233, 196, 127, 0.28)";
@@ -806,20 +848,41 @@ window.addEventListener("pointermove", (e) => {
 const midnight = document.getElementById("midnight");
 const passPreview = document.getElementById("passPreview");
 document.getElementById("closePass").onclick = () => passPreview.close();
-document.getElementById("exitMoment").onclick = () => midnight.close();
+
 let previewEnd = 0;
 let dismissedYear = 0;
 let displayedYear = 0;
 let liveMoment = false;
 let lastSecond = -1;
+let midnightOpen = false;
+let lastTickSound = -1;
 
-midnight.addEventListener("close", () => {
-  if (liveMoment) dismissedYear = displayedYear;
+function openMidnight() {
+  if (midnightOpen) return;
+  midnightOpen = true;
+  midnight.hidden = false;
+  document.body.classList.add("midnight-open");
+}
+
+function closeMidnight({ dismiss = false } = {}) {
+  if (!midnightOpen) return;
+  midnightOpen = false;
+  midnight.hidden = true;
+  midnight.classList.remove("arrived");
+  document.body.classList.remove("midnight-open");
+  if (dismiss && liveMoment) dismissedYear = displayedYear;
   previewEnd = 0;
+  lastTickSound = -1;
+}
+
+document.getElementById("exitMoment").onclick = () => closeMidnight({ dismiss: true });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && midnightOpen) closeMidnight({ dismiss: true });
 });
 document.getElementById("preview").onclick = () => {
   previewEnd = Math.floor(Date.now()/1000)*1000 + 10000;
   lastSecond = -1;
+  lastTickSound = -1;
   tick();
 };
 
@@ -842,17 +905,22 @@ function tick() {
   if (liveMoment) previewEnd = 0;
   const left = liveMoment ? remaining : Math.ceil((previewEnd - now)/1000);
   if (left <= -6) {
-    if (midnight.open) midnight.close();
+    closeMidnight();
     return;
   }
-  if (!midnight.open) midnight.showModal();
+  openMidnight();
   const arrived = left <= 0;
+  if (!arrived && left <= 3 && left > 0 && lastTickSound !== left) {
+    lastTickSound = left;
+    soundEngine.playCountdownTick();
+  }
   if (arrived && !midnight.classList.contains("arrived")) {
     heartBurst();
+    soundEngine.playMidnightChord();
     if (!liveMoment) launchFireworkBurst(4);
   }
   midnight.classList.toggle("arrived", arrived);
-  document.getElementById("momentLabel").textContent = liveMoment ? "Y & U · MIDNIGHT" : "零点预演 · Y & U";
+  document.getElementById("momentLabel").textContent = liveMoment ? "Y & U · MIDNIGHT" : "零点十秒 · Y & U";
   document.getElementById("momentNumber").textContent = arrived ? displayedYear : left;
   document.getElementById("momentLine").textContent = arrived
     ? `新年快乐，${NEW_YEAR_CONFIG.herName}。今年也牵紧我的手。`

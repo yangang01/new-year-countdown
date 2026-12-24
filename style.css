@@ -458,6 +458,7 @@ body[data-scene="5"] .ambient-layer {
 }
 
 .ignite-btn {
+  -webkit-touch-callout: none;
   position: relative;
   width: 96px;
   height: 96px;
@@ -1052,6 +1053,19 @@ body[data-scene="5"] .ambient-layer {
   line-height: 1.7;
   color: var(--ink);
 }
+.slip-progress {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  opacity: 0.85;
+}
+.fortune-slip.seen:not(.drawn) {
+  border-color: rgba(233, 196, 127, 0.62);
+}
+.fortune-slip.seen:not(.drawn) .slip-action {
+  color: var(--gold);
+}
 
 /* ===== Scene 5: New Year Boarding Pass Ticket ===== */
 .wish-panel {
@@ -1329,14 +1343,30 @@ body[data-scene="5"] .ambient-layer {
 .letter-inner { height:calc(100% - 12px); overscroll-behavior:contain; }
 .letter-inner > * { flex-shrink:0; }
 .ticket-card { overflow-wrap:anywhere; }
-#preview { pointer-events:auto; color:var(--gold-soft); background:none; border:none; font:14px var(--serif); letter-spacing:.15em; padding:12px; cursor:pointer; }
+#preview { pointer-events:auto; color:var(--gold-soft); background:rgba(233, 196, 127, 0.08); border:1px solid rgba(233, 196, 127, 0.28); border-radius:999px; font:12px var(--serif); letter-spacing:.14em; padding:7px 16px; cursor:pointer; }
+#preview:active { transform:scale(0.96); }
 dialog { color:var(--ink); background:transparent; border:none; text-align:center; width:min(95vw,540px); padding:8px; font:15px var(--serif); }
 dialog::backdrop { background:#080614cf; }
-#midnight::backdrop { background:#08061433; }
-body:has(#midnight[open]) :is(#app,header,.chapter-rail,.sky-toast) { visibility:hidden; }
-#momentNumber { font:normal min(30vw,160px) var(--serif); color:var(--gold-soft); text-shadow:0 0 36px #ffb75a88; }
+.midnight-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font: 15px var(--serif);
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 48%, rgba(7, 6, 18, 0.34), rgba(7, 6, 18, 0.56) 75%);
+}
+.midnight-overlay[hidden] { display: none; }
+body.midnight-open #skyCanvas { z-index: 28; }
+body.midnight-open :is(#app, header, .chapter-rail, .sky-toast) { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+#momentNumber { font:normal min(30vw,160px) var(--serif); color:var(--gold-soft); text-shadow:0 0 42px #ffb75acc, 0 4px 24px #070612cc; }
 #midnight.arrived #momentNumber { font-size:min(19vw,100px); }
-#momentLine { letter-spacing:.12em; margin:12px 0 42px; }
+#momentLine { letter-spacing:.12em; margin:12px 0 42px; text-shadow:0 2px 16px #070612cc; }
 #passImage { display:block; width:100%; border-radius:15px; -webkit-touch-callout:default; user-select:auto; }
 #downloadPass { text-decoration:none; margin-right:10px; }
 @media(max-height:720px){
