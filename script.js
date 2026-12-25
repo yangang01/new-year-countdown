@@ -1,59 +1,14 @@
 /**
- * 元旦跨年互动 H5（YG → UU）
- * 保留 christmas-countdown 中的专属时间节点，按访客本地时间实时推进
+ * 第 662 帧 · 跨年放映室（YG → UU）
+ * 定时邮件场景原创重构：35mm 胶片显影 · 滚动片尾字幕 · 9:16 竖版电影海报
  */
-const NEW_YEAR_CONFIG = {
+const REEL_CONFIG = {
   herName: "UU",
   myName: "YG",
-  dateLabel: "2026年12月 · 岁末迎新",
-  milestones: [
-    "2025-11-13", // 那天雪还没落，心里已经先有了季节。
-    "2026-05-01", // 春风里的回应，让普通日子有了名字。
-    "2026-05-23", // 正式出发的日子，认真走向彼此。
-    "2026-12-25"  // 一起走过的圣诞夜，暖意留在心底。
-  ],
-  letterLines: [
-    "翻过 2026 年的最后一页，",
-    "回头看，最值得被记住的时刻，",
-    "几乎都和你的名字有关。",
-    "",
-    "从 2025 年初冬那一点心动，",
-    "到五月春风里的回应与出发，",
-    "再到刚刚一起走过的圣诞夜。",
-    "",
-    "新的一年不急着许太大的愿，",
-    "只愿你平安、欢喜、睡得安稳，",
-    "而我在你的身边，岁岁年年。"
-  ],
-  fireworkWishes: [
-    "旧年翻篇，烟火升起，新的一页有你。",
-    "从 2025 初冬走到今天，每一步都算数。",
-    "愿今夜的每一束光，都落在你眼底。",
-    "新年快乐，愿我们依然在彼此身边。"
-  ],
-  fortunes: [
-    {
-      tag: "I · PEACE · 平安",
-      text: "愿新一年的每一阵风都温柔待你，四季顺遂，灯火可亲，所有奔波都有安稳归处。"
-    },
-    {
-      tag: "II · JOY · 欢喜",
-      text: "愿你不必赶路，也能遇见好风景；笑得舒展，梦得香甜，所盼之事皆有回响。"
-    },
-    {
-      tag: "III · TOGETHER · 相伴",
-      text: "把旧年的故事收好，把新年的空白留给我们。往后的每一个新年，YG 都在。"
-    }
-  ]
+  firstSeen: "2025-03-10",
+  defaultSubtitle: "愿新的一年平安顺遂，等我回来，再一起看下一场烟火。"
 };
 
-// ===== Apply Identity =====
-document.getElementById("coverTo").textContent = NEW_YEAR_CONFIG.herName;
-document.getElementById("letterTo").textContent = `${NEW_YEAR_CONFIG.herName}：`;
-document.getElementById("letterFrom").textContent = `—— ${NEW_YEAR_CONFIG.myName}`;
-document.getElementById("letterDate").textContent = NEW_YEAR_CONFIG.dateLabel;
-
-// ===== Helpers =====
 const pad2 = (n) => String(Math.floor(Math.max(0, n))).padStart(2, "0");
 
 function parseLocalMidnight(dateStr) {
@@ -61,18 +16,25 @@ function parseLocalMidnight(dateStr) {
   return new Date(y, m - 1, d, 0, 0, 0, 0);
 }
 
-function getNewYearStatus(now) {
+/**
+ * 1 月 1 日 ～ 1 月 7 日都保持在新年庆祝窗口，避免定时邮件延迟打开时跳去下一年倒计时
+ */
+function getReelYearState(now) {
   const year = now.getFullYear();
-  if (now.getMonth() === 0 && now.getDate() === 1) {
-    return { isNewYear: true, year, fromYear: year - 1, toYear: year };
+  if (now.getMonth() === 0 && now.getDate() <= 7) {
+    return {
+      isNewYearWindow: true,
+      displayYear: year,
+      dayOfYear: now.getDate(),
+      target: new Date(year, 0, 1, 0, 0, 0, 0)
+    };
   }
   const target = new Date(year + 1, 0, 1, 0, 0, 0, 0);
   const secondsLeft = Math.max(0, Math.ceil((target - now) / 1000));
   return {
-    isNewYear: false,
-    year: target.getFullYear(),
-    fromYear: year,
-    toYear: year + 1,
+    isNewYearWindow: false,
+    displayYear: target.getFullYear(),
+    target,
     days: Math.floor(secondsLeft / 86400),
     hours: Math.floor(secondsLeft / 3600) % 24,
     minutes: Math.floor(secondsLeft / 60) % 60,
@@ -80,106 +42,25 @@ function getNewYearStatus(now) {
   };
 }
 
-// ===== Live Clocks & Auto Year Rollover =====
-let newYearBurstDone = false;
-
-function updateLiveClocks(now, status) {
-
-  const angle = (now.getSeconds()/59 - .5) * 2.56;
-  document.getElementById("secondHand").setAttribute("transform",
-    `translate(${146*Math.sin(angle)} ${146*(1-Math.cos(angle))})`);
-  // Elapsed since 2025-11-13
-  const start = parseLocalMidnight(NEW_YEAR_CONFIG.milestones[0]);
-  const totalSec = Math.floor(Math.max(0, now - start) / 1000);
-  const elDays = Math.floor(totalSec / 86400);
-  const elHours = Math.floor((totalSec % 86400) / 3600);
-  const elMinutes = Math.floor((totalSec % 3600) / 60);
-  const elSeconds = totalSec % 60;
-
-  // Scene 0 hero
-  const heroYear = document.getElementById("heroYear");
-  const heroTitle = document.getElementById("heroTitle");
-  const heroCountdown = document.getElementById("heroCountdown");
-  const heroCountdownLabel = document.getElementById("heroCountdownLabel");
-  const coverEyebrow = document.getElementById("coverEyebrow");
-  const headerOccasion = document.getElementById("headerOccasion");
-  const coverLiveText = document.getElementById("coverLiveText");
-  const nyLiveLine = document.getElementById("nyLiveLine");
-  const tlTargetDate = document.getElementById("tlTargetDate");
-  const tlCount4 = document.getElementById("tlCount4");
-  const tkFromYear = document.getElementById("tkFromYear");
-  const tkToYear = document.getElementById("tkToYear");
-
-  if (heroYear) heroYear.textContent = String(status.toYear);
-  if (headerOccasion) headerOccasion.textContent = `${status.fromYear} → ${status.toYear}`;
-  if (tkFromYear) tkFromYear.textContent = String(status.fromYear);
-  if (tkToYear) tkToYear.textContent = String(status.toYear);
-  if (tlTargetDate) tlTargetDate.textContent = `${status.toYear} · 01 · 01 — ∞`;
-  if (coverLiveText) coverLiveText.textContent = `SINCE 2025.11.13 · DAY ${elDays}`;
-
-  if (status.isNewYear) {
-    if (coverEyebrow) coverEyebrow.textContent = `HAPPY NEW YEAR · ${status.year}`;
-    if (heroTitle && !heroTitle.textContent.includes("快乐")) heroTitle.innerHTML = `元旦<em>快乐</em>`;
-    if (heroCountdown) heroCountdown.hidden = true;
-    if (heroCountdownLabel) heroCountdownLabel.textContent = `${status.year} 新年第一天 · 愿岁岁平安`;
-    if (nyLiveLine) nyLiveLine.textContent = `元旦快乐 ${NEW_YEAR_CONFIG.herName} · 往后岁岁年年`;
-    if (tlCount4) tlCount4.textContent = "已抵达";
-    if (!newYearBurstDone) {
-      newYearBurstDone = true;
-      launchFireworkBurst(4);
-    }
-  } else {
-    if (coverEyebrow) coverEyebrow.textContent = `Y & U · COUNTDOWN`;
-    if (heroTitle && !heroTitle.textContent.includes("跨向")) heroTitle.innerHTML = `跨向新的<em>一年</em>`;
-    if (heroCountdown) heroCountdown.hidden = false;
-    if (heroCountdownLabel) heroCountdownLabel.textContent = `距离 ${status.toYear} 新年零点还有`;
-    document.getElementById("cdDays").textContent = pad2(status.days);
-    document.getElementById("cdHours").textContent = pad2(status.hours);
-    document.getElementById("cdMinutes").textContent = pad2(status.minutes);
-    document.getElementById("cdSeconds").textContent = pad2(status.seconds);
-    if (nyLiveLine) {
-      nyLiveLine.textContent = `距 ${status.toYear} 元旦 · ${status.days} 天 ${pad2(status.hours)}:${pad2(status.minutes)}:${pad2(status.seconds)}`;
-    }
-    if (tlCount4) tlCount4.textContent = status.days === 0 ? "今夜抵达" : `还有 ${status.days} 天`;
-  }
-
-  // Scene 2 elapsed clock
-  document.getElementById("elDays").textContent = String(elDays);
-  document.getElementById("elHours").textContent = pad2(elHours);
-  document.getElementById("elMinutes").textContent = pad2(elMinutes);
-  document.getElementById("elSeconds").textContent = pad2(elSeconds);
-
-  // Scene 5 ticket
-  const ticketDays = document.getElementById("ticketDays");
-  if (ticketDays) ticketDays.textContent = `${elDays} DAYS`;
-
-  // Milestones count
-  NEW_YEAR_CONFIG.milestones.forEach((m, idx) => {
-    const el = document.getElementById(`tlCount${idx}`);
-    if (!el) return;
-    const d = Math.floor((now - parseLocalMidnight(m)) / 86400000);
-    if (d === 0) el.textContent = "就是今天";
-    else el.textContent = d > 0 ? `已过 ${d} 天` : `还有 ${Math.abs(d)} 天`;
-  });
+function getDaysSinceFirstSeen(now) {
+  const start = parseLocalMidnight(REEL_CONFIG.firstSeen);
+  return Math.max(1, Math.floor((now - start) / 86400000) + 1);
 }
 
-
-
-// ===== Gentle Web Audio Chime Synth (Zero external assets) =====
-const soundEngine = (() => {
-  const btn = document.getElementById("musicBtn");
-  const label = btn.querySelector(".music-label");
+// ===== Gentle Web Audio Synth: Projector Click, Shutter, Soft Piano & Chime =====
+const audioEngine = (() => {
+  const btn = document.getElementById("soundBtn");
+  const label = document.getElementById("soundLabel");
   let ctx = null;
   let timer = null;
-  let isPlaying = false;
+  let enabled = false;
   let step = 0;
 
-  // Warm pentatonic music-box melody
   const melody = [
-    523.25, 659.25, 783.99, 659.25,
-    587.33, 659.25, 783.99, 1046.5,
-    880.00, 783.99, 659.25, 587.33,
-    523.25, 587.33, 659.25, 523.25
+    392.0, 493.88, 587.33, 493.88,
+    440.0, 523.25, 659.25, 587.33,
+    392.0, 493.88, 587.33, 783.99,
+    659.25, 587.33, 523.25, 493.88
   ];
 
   function ensureCtx() {
@@ -190,740 +71,601 @@ const soundEngine = (() => {
     if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   }
 
-  function playNote(freq, gainLevel = 0.045, duration = 1.6) {
+  function tone(freq, gainLevel = 0.035, dur = 1.6, type = "sine") {
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
+    const g = ctx.createGain();
+    osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    osc2.type = "triangle";
-    osc2.frequency.setValueAtTime(freq * 2, now);
-
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.18, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(gainLevel, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    osc2.connect(g2);
-    g2.connect(gain);
-    gain.connect(ctx.destination);
-
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(gainLevel, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
     osc.start(now);
-    osc2.start(now);
-    osc.stop(now + duration + 0.05);
-    osc2.stop(now + duration + 0.05);
+    osc.stop(now + dur + 0.04);
   }
 
-  function playSparkChime() {
-    if (!isPlaying) return;
+  function playShutter() {
+    if (!enabled) return;
     ensureCtx();
-    const notes = [783.99, 1046.5, 1318.5];
-    playNote(notes[Math.floor(Math.random() * notes.length)], 0.03, 0.9);
+    tone(180, 0.04, 0.06, "triangle");
+    setTimeout(() => tone(920, 0.018, 0.09, "sine"), 35);
   }
 
-  function playCountdownTick() {
-    if (!isPlaying) return;
+  function playTick(high = false) {
+    if (!enabled) return;
     ensureCtx();
-    playNote(880, 0.055, 0.28);
+    tone(high ? 880 : 620, 0.048, 0.22, "sine");
   }
 
-  function playMidnightChord() {
-    if (!isPlaying) return;
+  function playWarmChord() {
+    if (!enabled) return;
     ensureCtx();
-    [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
-      setTimeout(() => playNote(freq, 0.05, 2.8), i * 55);
+    [392.0, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
+      setTimeout(() => tone(f, 0.04, 2.8, "sine"), i * 65);
     });
   }
 
   function start() {
     ensureCtx();
-    if (!ctx || isPlaying) return;
-    isPlaying = true;
-    btn.classList.add("playing");
-    label.textContent = "ON";
+    if (!ctx || enabled) return;
+    enabled = true;
+    btn.classList.add("on");
+    label.textContent = "有声";
     timer = setInterval(() => {
       if (document.hidden) return;
-      playNote(melody[step % melody.length], 0.038, 1.45);
+      tone(melody[step % melody.length], 0.028, 1.7, "sine");
       step++;
-    }, 640);
+    }, 820);
   }
 
   function stop() {
-    isPlaying = false;
+    enabled = false;
     clearInterval(timer);
-    btn.classList.remove("playing");
-    label.textContent = "SOUND";
+    btn.classList.remove("on");
+    label.textContent = "静音";
   }
 
-  btn.addEventListener("click", () => (isPlaying ? stop() : start()));
-  return { start, stop, playSparkChime, playCountdownTick, playMidnightChord };
+  btn.addEventListener("click", () => (enabled ? stop() : start()));
+  return { start, stop, playShutter, playTick, playWarmChord };
 })();
 
-// ===== Scene Navigation =====
-const scenes = Array.from(document.querySelectorAll(".scene"));
-const railDots = Array.from(document.querySelectorAll(".rail-dot"));
-let currentScene = 0;
-
-function goToScene(index) {
-  if (index < 0 || index >= scenes.length || index === currentScene) return;
-  if (index === 0) {
-    holdVal = 0;
-    stopHold();
-    fwCount = 0;
-    document.getElementById("fwHint").innerHTML = initialHint;
-    skyReticle.classList.remove("hidden");
-    floatingWish.classList.remove("show");
-    drawnSlips.clear();
-    slipButtons.forEach((b) => {
-      b.classList.remove("drawn", "seen");
-      b.querySelector(".slip-action").textContent = "轻启";
-    });
-    slipProgress.textContent = "已收下（0/3）";
-  }
-  currentScene = index;
-  document.body.dataset.scene = String(index);
-  scenes.forEach((s, i) => {
-    s.inert = i !== index;
-    s.classList.toggle("active", i === index);
-  });
-  railDots.forEach((d, i) => d.classList.toggle("active", i === index));
-  if (index === 1) launchFireworkBurst(2);
-  if (index === 5) launchFireworkBurst(3);
-}
-
-railDots.forEach((d) => d.addEventListener("click", () => goToScene(Number(d.dataset.step))));
-document.querySelectorAll(".next-btn").forEach((b) => b.addEventListener("click", () => goToScene(Number(b.dataset.next))));
-document.getElementById("replayBtn").addEventListener("click", () => goToScene(0));
-
-scenes.forEach((s,i) => s.inert = i !== 0);
-let touchStartY = 0;
-let touchStartX = 0;
-document.getElementById("app").addEventListener("touchstart", (e) => {
-  touchStartY = e.touches[0].clientY;
-  touchStartX = e.touches[0].clientX;
-}, { passive: true });
-document.getElementById("app").addEventListener("touchend", (e) => {
-  const scene = scenes[currentScene];
-  if (scene.scrollHeight > scene.clientHeight + 1 || e.target.closest(".letter-inner,input,button")) return;
-  const dy = touchStartY - e.changedTouches[0].clientY;
-  const dx = Math.abs(touchStartX - e.changedTouches[0].clientX);
-  if (dx > 60 || Math.abs(dy) < 64 || currentScene === 0) return;
-  if (dy > 64 && currentScene < scenes.length - 1) goToScene(currentScene + 1);
-  if (dy < -64 && currentScene > 0) goToScene(currentScene - 1);
-}, { passive: true });
-
-// ===== Toast Helper =====
-const skyToast = document.getElementById("skyToast");
-let toastTimer = null;
-function showToast(text) {
-  if (!skyToast) return;
-  skyToast.textContent = text;
-  skyToast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => skyToast.classList.remove("show"), 2200);
-}
-
-// ===== Fullscreen Sky Canvas: Stars, Rising Lantern Embers, Fireworks =====
+// ===== Ambient Projection Dust & Warm Sparks Canvas =====
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const skyCanvas = document.getElementById("skyCanvas");
-const skyCtx = skyCanvas.getContext("2d");
+const dustCanvas = document.getElementById("dustCanvas");
+const dustCtx = dustCanvas.getContext("2d");
 let W = 0;
 let H = 0;
-const stars = [];
-const embers = [];
-const fireworks = [];
+const motes = [];
+const sparks = [];
 
-function resizeSky() {
+function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth;
   H = window.innerHeight;
-  skyCanvas.width = W * dpr;
-  skyCanvas.height = H * dpr;
-  skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dustCanvas.width = W * dpr;
+  dustCanvas.height = H * dpr;
+  dustCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-resizeSky();
-window.addEventListener("resize", resizeSky);
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
 
-for (let i = 0; i < 110; i++) {
-  stars.push({
-    x: Math.random(),
-    y: Math.random() * 0.9,
-    r: Math.random() * 1.2 + 0.3,
-    phase: Math.random() * Math.PI * 2,
-    speed: Math.random() * 0.015 + 0.005
-  });
-}
-
-for (let i = 0; i < 34; i++) {
-  embers.push({
+for (let i = 0; i < 42; i++) {
+  motes.push({
     x: Math.random() * window.innerWidth,
     y: Math.random() * window.innerHeight,
-    r: Math.random() * 2.1 + 0.8,
-    vy: 0.25 + Math.random() * 0.55,
-    sway: Math.random() * Math.PI * 2,
-    alpha: 0.16 + Math.random() * 0.38,
-    warm: Math.random() < 0.72
+    r: Math.random() * 1.8 + 0.5,
+    vx: (Math.random() - 0.5) * 0.22,
+    vy: -0.1 - Math.random() * 0.24,
+    alpha: 0.1 + Math.random() * 0.34,
+    phase: Math.random() * Math.PI * 2
   });
 }
 
-function spawnFirework(x, y, palette) {
-  const colors = palette || ["#fff2d6", "#e9c47f", "#f08a6c", "#d94b43", "#ffd88a"];
-  if (fireworks.length > 700 || reducedMotion.matches) return;
-  const count = 56;
+function spawnWarmBurst(x, y, count = 42) {
+  if (reducedMotion.matches) return;
+  const palette = ["#fff2d2", "#e5b869", "#df7768", "#f7dfb3"];
   for (let i = 0; i < count; i++) {
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
-    const speed = Math.random() * 3.8 + 0.9;
-    fireworks.push({
+    const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+    const sp = Math.random() * 3.2 + 0.7;
+    sparks.push({
       x, y,
       px: x, py: y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
       life: 1,
-      decay: Math.random() * 0.012 + 0.009,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      size: Math.random() * 2.1 + 0.9
+      decay: 0.011 + Math.random() * 0.01,
+      size: 1 + Math.random() * 1.8,
+      color: palette[Math.floor(Math.random() * palette.length)]
     });
   }
 }
 
-function launchFireworkBurst(times = 2) {
-  for (let i = 0; i < times; i++) {
-    setTimeout(() => {
-      spawnFirework(W * (0.18 + Math.random() * 0.64), H * (0.16 + Math.random() * 0.32));
-    }, i * 320);
+function drawDust() {
+  dustCtx.clearRect(0, 0, W, H);
+  for (const m of motes) {
+    m.phase += 0.012;
+    m.x += m.vx + Math.sin(m.phase) * 0.14;
+    m.y += m.vy;
+    if (m.y < -10) { m.y = H + 10; m.x = Math.random() * W; }
+    if (m.x < -10) m.x = W + 10;
+    if (m.x > W + 10) m.x = -10;
+    dustCtx.beginPath();
+    dustCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    dustCtx.fillStyle = `rgba(245, 223, 176, ${m.alpha})`;
+    dustCtx.fill();
   }
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.px = s.x;
+    s.py = s.y;
+    s.x += s.vx;
+    s.y += s.vy;
+    s.vy += 0.025;
+    s.vx *= 0.986;
+    s.life -= s.decay;
+    if (s.life <= 0) { sparks.splice(i, 1); continue; }
+    dustCtx.globalAlpha = Math.max(s.life, 0);
+    dustCtx.strokeStyle = s.color;
+    dustCtx.lineWidth = s.size;
+    dustCtx.beginPath();
+    dustCtx.moveTo(s.px, s.py);
+    dustCtx.lineTo(s.x, s.y);
+    dustCtx.stroke();
+  }
+  dustCtx.globalAlpha = 1;
+  if (!reducedMotion.matches) requestAnimationFrame(drawDust);
 }
+drawDust();
 
-function drawSky() {
-  skyCtx.clearRect(0, 0, W, H);
+// ===== Visual FX Helpers =====
+const shutterFlash = document.getElementById("shutterFlash");
+const lightLeak = document.getElementById("lightLeak");
+const reelToast = document.getElementById("reelToast");
+let toastTimer = null;
 
-  for (const s of stars) {
-    s.phase += s.speed;
-    const a = 0.15 + 0.62 * (0.5 + 0.5 * Math.sin(s.phase));
-    skyCtx.beginPath();
-    skyCtx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
-    skyCtx.fillStyle = `rgba(250, 236, 208, ${a})`;
-    skyCtx.fill();
-  }
-
-  // Rising lantern embers
-  for (const e of embers) {
-    e.sway += 0.012;
-    e.y -= e.vy;
-    e.x += Math.sin(e.sway) * 0.28;
-    if (e.y < -12) {
-      e.y = H + 12;
-      e.x = Math.random() * W;
-    }
-    skyCtx.beginPath();
-    skyCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-    skyCtx.fillStyle = e.warm
-      ? `rgba(243, 210, 140, ${e.alpha})`
-      : `rgba(240, 138, 108, ${e.alpha * 0.85})`;
-    skyCtx.fill();
-  }
-
-  // Fireworks with crisp glowing trails
-  for (let i = fireworks.length - 1; i >= 0; i--) {
-    const p = fireworks[i];
-    p.px = p.x;
-    p.py = p.y;
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += p.heart ? .008 : .036;
-    p.vx *= 0.985;
-    p.life -= p.decay;
-    if (p.life <= 0) {
-      fireworks.splice(i, 1);
-      continue;
-    }
-    skyCtx.globalAlpha = Math.max(p.life, 0);
-    skyCtx.strokeStyle = p.color;
-    skyCtx.lineWidth = p.size * 0.9;
-    skyCtx.beginPath();
-    skyCtx.moveTo(p.px, p.py);
-    skyCtx.lineTo(p.x, p.y);
-    skyCtx.stroke();
-
-    skyCtx.beginPath();
-    skyCtx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI * 2);
-    skyCtx.fillStyle = p.color;
-    skyCtx.fill();
-  }
-  skyCtx.globalAlpha = 1;
-
-  // Occasional ambient sky firework
-  if (Math.random() < 0.004 && fireworks.length < 180) {
-    spawnFirework(W * (0.16 + Math.random() * 0.68), H * (0.14 + Math.random() * 0.3));
-  }
-
-  if (!reducedMotion.matches) requestAnimationFrame(drawSky);
-}
-drawSky();
-reducedMotion.addEventListener("change", () => { if (!reducedMotion.matches) drawSky(); });
-
-function heartBurst() {
+function flashShutter() {
   if (reducedMotion.matches) return;
-  const scale = Math.min(W, H * .65) / 1550;
-  for (let i = 0; i < 120; i++) {
-    const t = i * Math.PI / 60;
-    const vx = 16 * Math.sin(t)**3 * scale;
-    const vy = -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)) * scale;
-    fireworks.push({x:W/2,y:H*.34,vx,vy,life:1,decay:.009,
-      color:i%2 ? "#ffd99c" : "#ff827b",size:1.8,heart:true});
+  shutterFlash.classList.add("flash");
+  setTimeout(() => shutterFlash.classList.remove("flash"), 90);
+}
+
+function pulseLightLeak(ms = 1800) {
+  lightLeak.classList.add("show");
+  setTimeout(() => lightLeak.classList.remove("show"), ms);
+}
+
+function showToast(text) {
+  reelToast.textContent = text;
+  reelToast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => reelToast.classList.remove("show"), 2300);
+}
+
+// ===== Act Navigation =====
+const acts = Array.from(document.querySelectorAll(".act"));
+const actTabs = Array.from(document.querySelectorAll(".act-tab"));
+let currentAct = 0;
+
+function goToAct(index) {
+  if (index < 0 || index >= acts.length) return;
+  currentAct = index;
+  document.body.dataset.act = String(index);
+  acts.forEach((a, i) => {
+    a.classList.toggle("active", i === index);
+    a.inert = i !== index;
+  });
+  actTabs.forEach((t, i) => t.classList.toggle("active", i === index));
+  if (index === 2) startCreditsAutoScroll(true);
+  else stopCreditsAutoScroll();
+}
+
+acts.forEach((a, i) => { a.inert = i !== 0; });
+actTabs.forEach((t) => t.addEventListener("click", () => goToAct(Number(t.dataset.act))));
+document.querySelectorAll(".go-act").forEach((b) => b.addEventListener("click", () => goToAct(Number(b.dataset.target))));
+
+// ===== ACT 0: Film Leader 3-2-1 Entrance =====
+const leaderOverlay = document.getElementById("leaderOverlay");
+const leaderNum = document.getElementById("leaderNum");
+let leaderRunning = false;
+
+function runFilmLeader(withSound) {
+  if (leaderRunning) return;
+  leaderRunning = true;
+  if (withSound) audioEngine.start();
+  else audioEngine.stop();
+
+  if (reducedMotion.matches) {
+    leaderRunning = false;
+    goToAct(1);
+    return;
+  }
+
+  let count = 3;
+  leaderNum.textContent = String(count);
+  leaderOverlay.hidden = false;
+  audioEngine.playTick(false);
+
+  const stepTimer = setInterval(() => {
+    count--;
+    if (count > 0) {
+      leaderNum.textContent = String(count);
+      audioEngine.playTick(false);
+    } else {
+      clearInterval(stepTimer);
+      leaderOverlay.hidden = true;
+      flashShutter();
+      pulseLightLeak(1400);
+      audioEngine.playShutter();
+      leaderRunning = false;
+      goToAct(1);
+    }
+  }, 580);
+}
+
+document.getElementById("startSealBtn").addEventListener("click", () => runFilmLeader(true));
+document.getElementById("quietStartBtn").addEventListener("click", () => runFilmLeader(false));
+
+// ===== ACT 1: 35mm Film Strip & Darkroom Develop =====
+const filmFrames = Array.from(document.querySelectorAll(".film-frame"));
+const meterDots = Array.from(document.querySelectorAll("#meterDots i"));
+const developCount = document.getElementById("developCount");
+const easterEgg = document.getElementById("easterEgg");
+const developedSet = new Set();
+
+function developFrame(frame) {
+  const idx = Number(frame.dataset.frame);
+  const wasNew = !developedSet.has(idx);
+  developedSet.add(idx);
+  frame.classList.add("developed");
+  flashShutter();
+  audioEngine.playShutter();
+
+  const rect = frame.getBoundingClientRect();
+  spawnWarmBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, wasNew ? 28 : 14);
+
+  const total = developedSet.size;
+  developCount.textContent = `已显影 ${total} / ${filmFrames.length}`;
+  meterDots.forEach((d, i) => d.classList.toggle("lit", developedSet.has(i)));
+
+  if (wasNew && total === filmFrames.length) {
+    pulseLightLeak(2600);
+    audioEngine.playWarmChord();
+    easterEgg.textContent = "六帧全部显影 · 从 2025.03.10 到今天，每帧都算数 ✦";
+    showToast("胶片已全部显影 · 片尾字幕已就绪");
   }
 }
 
-// ===== Scene 0: Hold-to-Ignite Opening Ritual =====
-const igniteBtn = document.getElementById("igniteBtn");
-const ringFill = document.getElementById("ringFill");
-const holdCaption = document.getElementById("holdCaption");
-const CIRC = 326.73;
-let holdVal = 0;
-let holdTimer = null;
+filmFrames.forEach((frame) => {
+  frame.addEventListener("click", () => {
+    frame.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    developFrame(frame);
+  });
+  frame.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      developFrame(frame);
+    }
+  });
+});
 
-function completeOpening() {
-  clearInterval(holdTimer);
-  igniteBtn.classList.remove("holding");
-  soundEngine.start();
-  navigator.vibrate?.([20, 30, 50]);
-  launchFireworkBurst(3);
-  holdCaption.textContent = "新年烟火已点燃";
-  setTimeout(() => goToScene(1), 360);
-}
+// ===== ACT 2: Rolling End Credits (Hold to Pause, Scroll Freely) =====
+const creditsMask = document.getElementById("creditsMask");
+const toggleScrollBtn = document.getElementById("toggleScrollBtn");
+let creditsTimer = null;
+let creditsPaused = false;
+let creditsHolding = false;
 
-function startHold(e) {
-  e.preventDefault();
-  if (holdVal >= 100 || e.repeat) return;
-  igniteBtn.classList.add("holding");
-  clearInterval(holdTimer);
-  holdTimer = setInterval(() => {
-    holdVal = Math.min(100, holdVal + 4);
-    ringFill.style.strokeDashoffset = String(CIRC * (1 - holdVal / 100));
-    holdCaption.textContent = `引信点燃中 · ${holdVal}%`;
-    if (holdVal >= 100) completeOpening();
+function startCreditsAutoScroll(reset = false) {
+  if (reset) creditsMask.scrollTop = 0;
+  creditsPaused = false;
+  toggleScrollBtn.textContent = "暂停字幕";
+  clearInterval(creditsTimer);
+  if (reducedMotion.matches) return;
+  creditsTimer = setInterval(() => {
+    if (creditsPaused || creditsHolding || currentAct !== 2) return;
+    if (creditsMask.scrollTop + creditsMask.clientHeight >= creditsMask.scrollHeight - 2) {
+      stopCreditsAutoScroll();
+      toggleScrollBtn.textContent = "重新滚动";
+      return;
+    }
+    creditsMask.scrollTop += 0.8;
   }, 24);
 }
 
-function stopHold() {
-  clearInterval(holdTimer);
-  igniteBtn.classList.remove("holding");
-  if (holdVal < 100) {
-    holdVal = 0;
-    ringFill.style.strokeDashoffset = String(CIRC);
-    holdCaption.textContent = "长按点燃第一束跨年烟火";
-  }
+function stopCreditsAutoScroll() {
+  clearInterval(creditsTimer);
 }
 
-igniteBtn.addEventListener("keydown", e => {
-  if (e.key === "Enter" || e.key === " ") startHold(e);
-});
-igniteBtn.addEventListener("keyup", stopHold);
-igniteBtn.addEventListener("blur", stopHold);
-igniteBtn.addEventListener("pointerdown", startHold);
-igniteBtn.addEventListener("pointerup", stopHold);
-igniteBtn.addEventListener("pointerleave", stopHold);
-igniteBtn.addEventListener("pointercancel", stopHold);
-igniteBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-document.getElementById("quickEnterBtn").addEventListener("click", () => {
-  soundEngine.stop();
-  goToScene(1);
-});
-
-// ===== Scene 1: Interactive Midnight Fireworks =====
-const fireworkStage = document.getElementById("fireworkStage");
-const skyReticle = document.getElementById("skyReticle");
-const floatingWish = document.getElementById("floatingWish");
-const initialHint = document.getElementById("fwHint").innerHTML;
-let fwCount = 0;
-let wishTimer = null;
-
-function igniteSkyAt(x, y) {
-  spawnFirework(x, y);
-  soundEngine.playSparkChime();
-  navigator.vibrate?.(14);
-  skyReticle?.classList.add("hidden");
-  fwCount++;
-  if (fwCount < 3) document.getElementById("fwCount").textContent = fwCount;
-  if (fwCount === 3) {
-    document.getElementById("fwHint").textContent = "三束烟火已点亮 · YG ♡ UU";
-    heartBurst();
-  }
-
-  const line = NEW_YEAR_CONFIG.fireworkWishes[(fwCount - 1) % NEW_YEAR_CONFIG.fireworkWishes.length];
-  floatingWish.textContent = fwCount === 3 ? "UU，第三束烟火，是我的心愿。" : line;
-  floatingWish.classList.add("show");
-  clearTimeout(wishTimer);
-  wishTimer = setTimeout(() => floatingWish.classList.remove("show"), 2600);
-}
-
-fireworkStage.addEventListener("click", (e) => {
-  igniteSkyAt(e.clientX, e.clientY);
-});
-fireworkStage.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    igniteSkyAt(W * 0.5, H * 0.42);
-  }
-});
-
-// ===== Scene 3: Red-Gold Folded Letter =====
-const nyEnvelope = document.getElementById("nyEnvelope");
-const letterBody = document.getElementById("letterBody");
-const envelopeTip = document.getElementById("envelopeTip");
-let letterOpened = false;
-let openingBusy = false;
-let typeTimer = null;
-
-function typeLetter(text) {
-  clearTimeout(typeTimer);
-  document.querySelector(".letter-inner").scrollTop = 0;
-  letterBody.textContent = "";
-  let i = 0;
-  function next() {
-    if (!letterOpened) return;
-    if (i < text.length) {
-      letterBody.textContent += text[i];
-      i++;
-      typeTimer = setTimeout(next, text[i - 1] === "\n" ? 190 : 40);
-    } else {
-      typeTimer = null;
-      envelopeTip.textContent = "上下滑动读信 · 轻点收起";
-    }
-  }
-  next();
-}
-
-function toggleEnvelope() {
-  if (openingBusy) return;
-  if (typeTimer) {
-    clearTimeout(typeTimer);
-    typeTimer = null;
-    letterBody.textContent = NEW_YEAR_CONFIG.letterLines.join("\n");
-    envelopeTip.textContent = "上下滑动读信 · 轻点收起";
+toggleScrollBtn.addEventListener("click", () => {
+  if (creditsMask.scrollTop + creditsMask.clientHeight >= creditsMask.scrollHeight - 4) {
+    startCreditsAutoScroll(true);
     return;
   }
-  if (!letterOpened) {
-    openingBusy = true;
-    letterOpened = true;
-    navigator.vibrate?.([16, 24, 36]);
-    nyEnvelope.classList.add("flap-open");
-    envelopeTip.textContent = "朱砂已启 · 信笺展开中";
-    setTimeout(() => {
-      nyEnvelope.classList.add("letter-out");
-      envelopeTip.textContent = "轻点显示全文 · 上下滑动读信";
-      launchFireworkBurst(1);
-      setTimeout(() => {
-        typeLetter(NEW_YEAR_CONFIG.letterLines.join("\n"));
-        openingBusy = false;
-      }, 340);
-    }, 460);
-  } else {
-    clearTimeout(typeTimer);
-    letterOpened = false;
-    nyEnvelope.classList.remove("letter-out");
-    setTimeout(() => {
-      nyEnvelope.classList.remove("flap-open");
-      envelopeTip.textContent = "轻点朱砂封缄 · 展开给 UU 的新年信";
-    }, 360);
+  creditsPaused = !creditsPaused;
+  toggleScrollBtn.textContent = creditsPaused ? "继续滚动" : "暂停字幕";
+});
+
+creditsMask.addEventListener("pointerdown", () => { creditsHolding = true; });
+creditsMask.addEventListener("pointerup", () => { creditsHolding = false; });
+creditsMask.addEventListener("pointercancel", () => { creditsHolding = false; });
+
+// ===== ACT 3: Vertical Movie Poster Studio (9:16 PNG) =====
+const posterCard = document.getElementById("posterCard");
+const posterYear = document.getElementById("posterYear");
+const posterSubtitle = document.getElementById("posterSubtitle");
+const posterDayLine = document.getElementById("posterDayLine");
+const subtitleInput = document.getElementById("subtitleInput");
+const toneButtons = Array.from(document.querySelectorAll(".tone-btn"));
+const posterDialog = document.getElementById("posterDialog");
+let currentTone = "amber";
+
+const tonePalettes = {
+  amber: { bg1: "#1b1510", bg2: "#0d0a08", glow: "rgba(229, 184, 105, 0.28)", border: "rgba(229, 184, 105, 0.55)", accent: "#f5dfb0", sub: "#e5b869" },
+  midnight: { bg1: "#101528", bg2: "#070812", glow: "rgba(122, 152, 224, 0.28)", border: "rgba(168, 192, 240, 0.48)", accent: "#eef3ff", sub: "#9ab4e8" },
+  vermilion: { bg1: "#281010", bg2: "#110808", glow: "rgba(217, 75, 67, 0.34)", border: "rgba(228, 134, 118, 0.52)", accent: "#ffe9e2", sub: "#df7768" }
+};
+
+function getSubStorageKey() {
+  return `yu_reel_${getReelYearState(new Date()).displayYear}_subtitle`;
+}
+
+function loadSavedSubtitle() {
+  try {
+    const saved = localStorage.getItem(getSubStorageKey());
+    if (saved) posterSubtitle.textContent = saved;
+  } catch { /* ignore storage errors */ }
+}
+
+function saveSubtitle(text, { silent = false } = {}) {
+  posterSubtitle.textContent = text;
+  subtitleInput.value = "";
+  subtitleInput.blur();
+  let ok = true;
+  try { localStorage.setItem(getSubStorageKey(), text); } catch { ok = false; }
+  if (!silent) {
+    showToast(ok ? "已写入 2027 海报副标题" : "本机存储不可用，请直接保存海报");
+    audioEngine.playShutter();
   }
 }
 
-nyEnvelope.addEventListener("click", toggleEnvelope);
-nyEnvelope.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") toggleEnvelope();
+document.getElementById("saveSubBtn").addEventListener("click", () => {
+  const val = subtitleInput.value.trim();
+  if (!val) { subtitleInput.focus(); return; }
+  saveSubtitle(val);
+});
+subtitleInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing) document.getElementById("saveSubBtn").click();
 });
 
-// ===== Scene 4: Three Fortune Slips =====
-const slipReadingTag = document.getElementById("slipReadingTag");
-const slipReadingText = document.getElementById("slipReadingText");
-const slipProgress = document.getElementById("slipProgress");
-const slipButtons = Array.from(document.querySelectorAll(".fortune-slip"));
-const drawnSlips = new Set();
-
-slipButtons.forEach((btn) => {
+toneButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
-    const idx = Number(btn.dataset.slip);
-    const data = NEW_YEAR_CONFIG.fortunes[idx];
-    if (!data) return;
-    drawnSlips.add(idx);
-    slipButtons.forEach((b, i) => {
-      b.classList.toggle("drawn", i === idx);
-      if (drawnSlips.has(i)) {
-        b.classList.add("seen");
-        b.querySelector(".slip-action").textContent = i === idx ? "已启" : "已阅";
-      }
-    });
-    slipReadingTag.textContent = data.tag;
-    slipReadingText.textContent = data.text;
-    const count = drawnSlips.size;
-    slipProgress.textContent = count === slipButtons.length
-      ? "三支上上签已集齐 · 愿新年全都实现 ✦"
-      : `已收下（${count}/${slipButtons.length}）· 其余竹签也能轻启`;
-    const rect = btn.getBoundingClientRect();
-    spawnFirework(rect.left + rect.width / 2, rect.top + 36, ["#fff2d6", "#e9c47f", "#f08a6c"]);
-    soundEngine.playSparkChime();
-    navigator.vibrate?.(16);
+    currentTone = btn.dataset.tone;
+    toneButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    posterCard.className = `poster-card theme-${currentTone}`;
+    audioEngine.playShutter();
   });
 });
 
-// ===== Scene 5: New Year Boarding Pass & HD Export =====
-const wishInput = document.getElementById("wishInput");
-const sendWishBtn = document.getElementById("sendWishBtn");
-const ticketWishText = document.getElementById("ticketWishText");
-const saveTicketBtn = document.getElementById("saveTicketBtn");
-const fireworkBtn = document.getElementById("fireworkBtn");
-const ticketCard = document.getElementById("ticketCard");
-const wishKey = () => `yu_new_year_${getNewYearStatus(new Date()).toYear}_wish`;
-
-const defaultWish = ticketWishText.textContent;
-function loadWish() {
-  ticketWishText.textContent = defaultWish;
-  try {
-    ticketWishText.textContent = localStorage.getItem(wishKey()) || defaultWish;
-  } catch { /* Storage may be blocked by the browser. */ }
-}
-wishInput.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.isComposing) sendWishBtn.click();
-});
-
-function sealWish(val, { silentToast = false } = {}) {
-  let saved = true;
-  try { localStorage.setItem(wishKey(), val); } catch { saved = false; }
-  wishInput.blur();
-  ticketWishText.textContent = val;
-  wishInput.value = "";
-  if (!silentToast) {
-    showToast(saved ? "新年心愿已封存入车票" : "本机存储不可用，请保存车票图片");
-    navigator.vibrate?.([18, 28, 38]);
-    launchFireworkBurst(3);
-  }
-}
-
-sendWishBtn.addEventListener("click", () => {
-  const val = wishInput.value.trim();
-  if (!val) {
-    wishInput.focus();
-    return;
-  }
-  sealWish(val);
-});
-
-fireworkBtn.addEventListener("click", () => {
-  navigator.vibrate?.(20);
-  launchFireworkBurst(3);
-});
-
-function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+function wrapCenteredText(ctx, text, cx, startY, maxWidth, lineHeight) {
+  const lines = [];
   let line = "";
   for (const ch of text) {
     const test = line + ch;
     if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, y);
+      lines.push(line);
       line = ch;
-      y += lineHeight;
     } else {
       line = test;
     }
   }
-  if (line) ctx.fillText(line, x, y);
+  if (line) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineHeight));
 }
 
-saveTicketBtn.addEventListener("click", () => {
-  const pendingWish = wishInput.value.trim();
-  if (pendingWish) sealWish(pendingWish, { silentToast: true });
-  const status = getNewYearStatus(new Date());
+document.getElementById("exportPosterBtn").addEventListener("click", () => {
+  const pending = subtitleInput.value.trim();
+  if (pending) saveSubtitle(pending, { silent: true });
+
+  const state = getReelYearState(new Date());
+  const days = getDaysSinceFirstSeen(new Date());
+  const pal = tonePalettes[currentTone] || tonePalettes.amber;
+
   const c = document.createElement("canvas");
-  c.width = 1920;
-  c.height = 1200;
+  c.width = 1080;
+  c.height = 1920;
   const ctx = c.getContext("2d");
 
-  ctx.scale(2, 2);
-  const bg = ctx.createLinearGradient(0, 0, 960, 600);
-  bg.addColorStop(0, "#1b1535");
-  bg.addColorStop(0.55, "#110d24");
-  bg.addColorStop(1, "#2a1220");
+  const bg = ctx.createLinearGradient(0, 0, 0, 1920);
+  bg.addColorStop(0, pal.bg1);
+  bg.addColorStop(1, pal.bg2);
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 960, 600);
+  ctx.fillRect(0, 0, 1080, 1920);
 
-  ctx.strokeStyle = "rgba(233, 196, 127, 0.62)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(30, 30, 900, 540);
-  ctx.strokeStyle = "rgba(233, 196, 127, 0.24)";
-  ctx.strokeRect(42, 42, 876, 516);
+  const glow = ctx.createRadialGradient(540, 480, 40, 540, 480, 620);
+  glow.addColorStop(0, pal.glow);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1080, 1920);
 
-  ctx.fillStyle = "#e9c47f";
-  ctx.font = "500 18px sans-serif";
-  ctx.fillText("NEW YEAR EXPRESS · FIRST CLASS", 78, 108);
-
-  ctx.fillStyle = "rgba(247, 241, 230, 0.72)";
-  ctx.font = "400 72px Georgia, serif";
-  ctx.fillText(String(status.fromYear), 78, 196);
-
-  ctx.fillStyle = "#e9c47f";
-  ctx.font = "400 40px Georgia, serif";
-  ctx.fillText("— ✦ —", 286, 186);
-
-  ctx.fillStyle = "#fae8c2";
-  ctx.font = "400 72px Georgia, serif";
-  ctx.fillText(String(status.toYear), 432, 196);
-
-  ctx.strokeStyle = "rgba(233, 196, 127, 0.45)";
+  // Outer & inner hairline film frame
+  ctx.strokeStyle = pal.border;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(64, 64, 952, 1792);
+  ctx.strokeStyle = "rgba(245, 223, 176, 0.22)";
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(696, 84, 186, 78);
-  ctx.fillStyle = "#e9c47f";
-  ctx.font = "500 14px sans-serif";
-  ctx.fillText("ADMIT TWO", 724, 114);
-  ctx.fillStyle = "#fae8c2";
-  ctx.font = "700 24px Georgia, serif";
-  ctx.fillText("Y & U", 748, 146);
+  ctx.strokeRect(86, 86, 908, 1748);
 
-  ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = "rgba(233, 196, 127, 0.4)";
+  // Top label
+  ctx.textAlign = "center";
+  ctx.fillStyle = pal.sub;
+  ctx.font = "500 24px monospace";
+  ctx.fillText("Y & U · A NEW YEAR SHORT FILM", 540, 210);
+
+  // Film sprocket motif dots
+  ctx.fillStyle = "rgba(243, 236, 224, 0.16)";
+  for (let x = 140; x <= 940; x += 80) {
+    ctx.fillRect(x - 16, 118, 32, 18);
+    ctx.fillRect(x - 16, 1784, 32, 18);
+  }
+
+  // Hero Year
+  ctx.fillStyle = pal.accent;
+  ctx.font = "400 240px Georgia, serif";
+  ctx.fillText(String(state.displayYear), 540, 820);
+
+  // Divider rule
+  ctx.strokeStyle = pal.sub;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(42, 250);
-  ctx.lineTo(918, 250);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = "#e9c47f";
-  ctx.font = "500 16px sans-serif";
-  ctx.fillText(`${status.toYear} WISH`, 78, 314);
-
-  ctx.fillStyle = "#fae8c2";
-  ctx.font = "400 32px Georgia, serif";
-  const wish = ticketWishText.textContent || "愿新的一年平安顺遂，烟火落满人间，我们依然在彼此身边。";
-  wrapText(ctx, wish, 78, 372, 800, 48);
-
-  ctx.strokeStyle = "rgba(233, 196, 127, 0.28)";
-  ctx.beginPath();
-  ctx.moveTo(78, 466);
-  ctx.lineTo(882, 466);
+  ctx.moveTo(450, 896);
+  ctx.lineTo(630, 896);
   ctx.stroke();
 
-  const daysText = document.getElementById("ticketDays").textContent;
-  ctx.fillStyle = "rgba(247, 241, 230, 0.56)";
-  ctx.font = "500 14px sans-serif";
-  ctx.fillText("SINCE", 78, 500);
-  ctx.fillText("ELAPSED", 380, 500);
-  ctx.fillText("PASSENGER", 690, 500);
+  // Subtitle / Wish
+  ctx.fillStyle = "#f3ece0";
+  ctx.font = "400 44px Georgia, serif";
+  wrapCenteredText(ctx, posterSubtitle.textContent || REEL_CONFIG.defaultSubtitle, 540, 1000, 760, 72);
 
-  ctx.fillStyle = "#f7f1e6";
-  ctx.font = "600 22px sans-serif";
-  ctx.fillText("2025.11.13", 78, 532);
-  ctx.fillText(daysText, 380, 532);
-  ctx.fillText("YG → UU", 690, 532);
+  // Bottom movie credits
+  ctx.fillStyle = "rgba(243, 236, 224, 0.56)";
+  ctx.font = "500 22px monospace";
+  ctx.fillText("CAST · YG & UU", 540, 1520);
+  ctx.fillText("FIRST SEEN · 2025.03.10", 540, 1572);
+  ctx.fillText(`FRAME ${days} · TO BE CONTINUED`, 540, 1624);
 
-  const link = document.getElementById("downloadPass");
-  link.download = `Y-and-U-NewYear-${status.toYear}.png`;
-  link.href = c.toDataURL("image/png");
-  document.getElementById("passImage").src = link.href;
-  document.getElementById("passPreview").showModal();
+  const url = c.toDataURL("image/png");
+  const dl = document.getElementById("downloadPosterLink");
+  dl.href = url;
+  dl.download = `Y-and-U-${state.displayYear}-Poster.png`;
+  document.getElementById("posterPreviewImg").src = url;
+  posterDialog.showModal();
+  flashShutter();
+  audioEngine.playShutter();
 });
 
-// ===== Subtle 3D Foil Tilt for Ticket & Hero =====
-function applyTilt(nx, ny) {
-  if (ticketCard) {
-    const rx = (-ny * 9).toFixed(2);
-    const ry = (nx * 12).toFixed(2);
-    ticketCard.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-    ticketCard.style.setProperty("--sheen-x", `${50 + nx * 46}%`);
-    ticketCard.style.setProperty("--sheen-y", `${40 + ny * 40}%`);
-  }
-}
+document.getElementById("closePosterDialog").addEventListener("click", () => posterDialog.close());
 
-window.addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse") return;
-  const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-  const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-  applyTilt(nx * 0.75, ny * 0.75);
-}, { passive: true });
+document.getElementById("replayReelBtn").addEventListener("click", () => {
+  developedSet.clear();
+  filmFrames.forEach((f) => f.classList.remove("developed"));
+  meterDots.forEach((d) => d.classList.remove("lit"));
+  developCount.textContent = `已显影 0 / ${filmFrames.length}`;
+  easterEgg.textContent = "左右滑动切换底片 · 轻点画面显影";
+  goToAct(0);
+});
 
-// Preview uses its own deadline. The real countdown always takes priority.
-const midnight = document.getElementById("midnight");
-const passPreview = document.getElementById("passPreview");
-document.getElementById("closePass").onclick = () => passPreview.close();
-
-let previewEnd = 0;
+// ===== Clocks, 1/1~1/7 Window & Midnight 10s Overlay =====
+const midnightOverlay = document.getElementById("midnightOverlay");
+const midnightLabel = document.getElementById("midnightLabel");
+const midnightNumber = document.getElementById("midnightNumber");
+const midnightLine = document.getElementById("midnightLine");
+let previewDeadline = 0;
 let dismissedYear = 0;
-let displayedYear = 0;
-let liveMoment = false;
-let lastSecond = -1;
 let midnightOpen = false;
-let lastTickSound = -1;
+let liveMidnight = false;
+let lastTickBeep = -1;
+let lastYear = 0;
+let lastSec = -1;
 
 function openMidnight() {
   if (midnightOpen) return;
   midnightOpen = true;
-  midnight.hidden = false;
+  midnightOverlay.hidden = false;
   document.body.classList.add("midnight-open");
 }
 
-function closeMidnight({ dismiss = false } = {}) {
+function closeMidnight(dismiss = false) {
   if (!midnightOpen) return;
   midnightOpen = false;
-  midnight.hidden = true;
-  midnight.classList.remove("arrived");
+  midnightOverlay.hidden = true;
+  midnightOverlay.classList.remove("arrived");
   document.body.classList.remove("midnight-open");
-  if (dismiss && liveMoment) dismissedYear = displayedYear;
-  previewEnd = 0;
-  lastTickSound = -1;
+  if (dismiss && liveMidnight) dismissedYear = lastYear;
+  previewDeadline = 0;
+  lastTickBeep = -1;
 }
 
-document.getElementById("exitMoment").onclick = () => closeMidnight({ dismiss: true });
+document.getElementById("exitMidnightBtn").addEventListener("click", () => closeMidnight(true));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && midnightOpen) closeMidnight({ dismiss: true });
+  if (e.key === "Escape" && midnightOpen) closeMidnight(true);
 });
-document.getElementById("preview").onclick = () => {
-  previewEnd = Math.floor(Date.now()/1000)*1000 + 10000;
-  lastSecond = -1;
-  lastTickSound = -1;
+document.getElementById("previewMidnightBtn").addEventListener("click", () => {
+  previewDeadline = Math.floor(Date.now() / 1000) * 1000 + 10000;
+  lastSec = -1;
+  lastTickBeep = -1;
   tick();
-};
+});
 
 function tick() {
   const now = new Date();
-  const second = Math.floor(now.getTime()/1000);
-  if (second === lastSecond) return;
-  lastSecond = second;
-  const status = getNewYearStatus(now);
-  if (displayedYear !== status.toYear) {
-    displayedYear = status.toYear;
-    loadWish();
-    document.title = `Happy New Year ${displayedYear} · Y & U`;
-    document.querySelector(".ticket-label").textContent = `${displayedYear} WISH`;
-    document.querySelector('.scene[data-scene="2"] .eyebrow').textContent = `02 · 2025.11.13 — ${displayedYear}`;
+  const sec = Math.floor(now.getTime() / 1000);
+  if (sec === lastSec) return;
+  lastSec = sec;
+
+  const state = getReelYearState(now);
+  const days = getDaysSinceFirstSeen(now);
+
+  if (lastYear !== state.displayYear) {
+    lastYear = state.displayYear;
+    loadSavedSubtitle();
+    posterYear.textContent = String(state.displayYear);
+    document.getElementById("frame6Year").textContent = String(state.displayYear);
+    document.getElementById("frame6Date").textContent = `${state.displayYear} · 01 · 01`;
   }
-  updateLiveClocks(now, status);
-  const remaining = Math.ceil((new Date(displayedYear, 0, 1) - now)/1000);
-  liveMoment = remaining <= 10 && remaining > -6 && dismissedYear !== displayedYear;
-  if (liveMoment) previewEnd = 0;
-  const left = liveMoment ? remaining : Math.ceil((previewEnd - now)/1000);
+
+  document.getElementById("headerCounter").textContent = `DAY ${days}`;
+  document.getElementById("heroFrameNum").textContent = String(days);
+  document.getElementById("frame6Gap").textContent = `第 ${days} 天`;
+  posterDayLine.textContent = `FRAME ${days} · TO BE CONTINUED`;
+
+  const clockLabel = document.getElementById("clockLabel");
+  const clockValue = document.getElementById("clockValue");
+  const introStatus = document.getElementById("introStatus");
+
+  if (state.isNewYearWindow) {
+    introStatus.textContent = `HAPPY NEW YEAR ${state.displayYear} · DAY ${state.dayOfYear}`;
+    clockLabel.textContent = `${state.displayYear} 新年快乐`;
+    clockValue.textContent = `新年的第 ${state.dayOfYear} 天`;
+  } else {
+    introStatus.textContent = `SCHEDULED REEL · 2025.03.10 — ${state.displayYear}.01.01`;
+    clockLabel.textContent = `距 ${state.displayYear} 新年零点`;
+    clockValue.textContent = `${state.days}天 ${pad2(state.hours)}:${pad2(state.minutes)}:${pad2(state.seconds)}`;
+  }
+
+  // Real midnight countdown (12/31 23:59:50 ~ 01/01 00:00:06)
+  const nextJan1 = new Date(state.displayYear, 0, 1, 0, 0, 0, 0);
+  const remaining = Math.ceil((nextJan1 - now) / 1000);
+  liveMidnight = !state.isNewYearWindow && remaining <= 10 && remaining > -6 && dismissedYear !== state.displayYear;
+  if (liveMidnight) previewDeadline = 0;
+
+  const left = liveMidnight ? remaining : Math.ceil((previewDeadline - now) / 1000);
   if (left <= -6) {
-    closeMidnight();
+    closeMidnight(false);
     return;
   }
+
   openMidnight();
   const arrived = left <= 0;
-  if (!arrived && left <= 3 && left > 0 && lastTickSound !== left) {
-    lastTickSound = left;
-    soundEngine.playCountdownTick();
+  if (!arrived && left <= 3 && left > 0 && lastTickBeep !== left) {
+    lastTickBeep = left;
+    audioEngine.playTick(true);
   }
-  if (arrived && !midnight.classList.contains("arrived")) {
-    heartBurst();
-    soundEngine.playMidnightChord();
-    if (!liveMoment) launchFireworkBurst(4);
+  if (arrived && !midnightOverlay.classList.contains("arrived")) {
+    pulseLightLeak(2800);
+    audioEngine.playWarmChord();
+    spawnWarmBurst(W * 0.5, H * 0.36, 72);
+    setTimeout(() => spawnWarmBurst(W * 0.28, H * 0.44, 48), 320);
+    setTimeout(() => spawnWarmBurst(W * 0.72, H * 0.44, 48), 640);
   }
-  midnight.classList.toggle("arrived", arrived);
-  document.getElementById("momentLabel").textContent = liveMoment ? "Y & U · MIDNIGHT" : "零点十秒 · Y & U";
-  document.getElementById("momentNumber").textContent = arrived ? displayedYear : left;
-  document.getElementById("momentLine").textContent = arrived
-    ? `新年快乐，${NEW_YEAR_CONFIG.herName}。今年也牵紧我的手。`
+  midnightOverlay.classList.toggle("arrived", arrived);
+  midnightLabel.textContent = liveMidnight ? "Y & U · MIDNIGHT" : "零点十秒 · Y & U";
+  midnightNumber.textContent = arrived ? state.displayYear : left;
+  midnightLine.textContent = arrived
+    ? `新年快乐，${REEL_CONFIG.herName}。等我回来，继续拍下一帧。`
     : "和我一起，数到新年";
 }
 

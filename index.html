@@ -3,390 +3,399 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#080714" />
-  <title>Happy New Year 2027 · Y &amp; U</title>
-  <meta name="description" content="一份送给 UU 的元旦跨年互动 H5，记录 2025.11.13 以来的每个心动时刻，一起倒数跨向新年。" />
+  <meta name="theme-color" content="#0d0b0a" />
+  <title>第 662 帧 · 跨年放映室 | Y &amp; U</title>
+  <meta name="description" content="一卷从 2025.03.10 初见拍到 2027.01.01 的 35mm 跨年胶片，通过定时邮件寄给 UU。" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Happy New Year 2027 · Y &amp; U" />
-  <meta property="og:description" content="旧年翻篇，烟火升起，新的一页想和 UU 一起写。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080714'/%3E%3Cpath d='M32 10 Q34 28 52 32 Q34 36 32 54 Q30 36 12 32 Q30 28 32 10Z' fill='%23e9c47f'/%3E%3C/svg%3E" />
+  <meta property="og:title" content="第 662 帧 · 跨年放映室" />
+  <meta property="og:description" content="此刻或许没法立刻回你消息，但这一卷胶片，我早就替你洗好了。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230d0b0a'/%3E%3Crect x='14' y='14' width='36' height='36' rx='4' fill='none' stroke='%23e5b869' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23b84237'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body data-scene="0">
-  <!-- Ambient Lighting Layers -->
-  <div class="ambient-layer" aria-hidden="true"></div>
-  <div class="aurora-glow" aria-hidden="true"></div>
+<body data-act="0">
+  <!-- Ambient Projection Canvas: Floating Dust Motes, Warm Light Leaks & Sparks -->
+  <canvas id="dustCanvas" aria-hidden="true"></canvas>
+  <div class="grain-layer" aria-hidden="true"></div>
+  <div class="light-leak" id="lightLeak" aria-hidden="true"></div>
+  <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
 
-  <!-- Fullscreen Sky Canvas: Twinkling Stars, Floating Lantern Embers, Fireworks -->
-  <canvas id="skyCanvas" aria-hidden="true"></canvas>
-
-  <!-- Subtle Film Grain & Vignette -->
-  <div class="film-grain" aria-hidden="true"></div>
-  <div class="vignette" aria-hidden="true"></div>
-
-  <!-- Editorial Top Bar -->
-  <header class="top-bar">
-    <div class="brand-mark">
-      <span class="brand-monogram">Y <em>&amp;</em> U</span>
-      <span class="brand-sep"></span>
-      <span class="brand-year" id="headerOccasion">2026 → 2027</span>
+  <!-- Minimal Cinema Header -->
+  <header class="reel-header">
+    <div class="reel-id">
+      <span class="rec-dot" aria-hidden="true"></span>
+      <span>REEL · Y &amp; U</span>
+      <span class="reel-sep">/</span>
+      <span id="headerCounter">662 FRAMES</span>
     </div>
-    <button id="musicBtn" class="music-btn" type="button" aria-label="切换新年铃音">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 18V5l12-2v13"/>
-        <circle cx="6" cy="18" r="3"/>
-        <circle cx="18" cy="16" r="3"/>
-      </svg>
-      <span class="music-label">SOUND</span>
+    <button id="soundBtn" class="sound-btn" type="button" aria-label="切换放映音效">
+      <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="soundLabel">静音</span>
     </button>
   </header>
 
-  <!-- Toast Feedback -->
-  <div id="skyToast" class="sky-toast" aria-live="polite"></div>
+  <!-- Toast -->
+  <div id="reelToast" class="reel-toast" aria-live="polite"></div>
 
-  <!-- Chapter Progress Rail -->
-  <nav class="chapter-rail" aria-label="章节进度">
-    <button class="rail-dot active" data-step="0" aria-label="跨年序幕"></button>
-    <button class="rail-dot" data-step="1" aria-label="零点烟火"></button>
-    <button class="rail-dot" data-step="2" aria-label="岁月星历"></button>
-    <button class="rail-dot" data-step="3" aria-label="跨年长信"></button>
-    <button class="rail-dot" data-step="4" aria-label="新年三签"></button>
-    <button class="rail-dot" data-step="5" aria-label="新年车票"></button>
+  <!-- Act Progress Indicator -->
+  <nav class="act-nav" aria-label="放映章节">
+    <button class="act-tab active" data-act="0" type="button">01 片头</button>
+    <button class="act-tab" data-act="1" type="button">02 胶片</button>
+    <button class="act-tab" data-act="2" type="button">03 字幕</button>
+    <button class="act-tab" data-act="3" type="button">04 海报</button>
   </nav>
 
-  <main id="app" class="app">
-    <!-- Scene 0: Opening Countdown & Hold-to-Ignite Ritual -->
-    <section class="scene active" data-scene="0">
-      <div class="hero-stage">
-        <p class="eyebrow" id="coverEyebrow">NEW YEAR'S EVE · COUNTDOWN</p>
-        <div class="dial">
-          <svg viewBox="0 0 320 140" aria-hidden="true" fill="none" stroke="currentColor">
-            <path d="M12 132 A154 154 0 0 1 308 132" opacity=".4"/>
-            <path d="M20 132 A146 146 0 0 1 300 132" stroke-width="7" stroke-dasharray=".8 6.6"/>
-            <path d="M34 132 A133 133 0 0 1 286 132" opacity=".26"/>
-            <path d="M160 1 Q161 16 171 18 Q161 20 160 35 Q159 20 149 18 Q159 16 160 1" fill="currentColor"/>
-            <circle id="secondHand" cx="160" cy="27" r="3" fill="#fff3d4"/>
-          </svg>
-          <div class="hero-year" id="heroYear">2027</div>
+  <main id="cinema" class="cinema">
+    <!-- ACT 0: Scheduled Mail Cinema Ticket Entrance -->
+    <section class="act active" data-act="0">
+      <div class="ticket-intro">
+        <p class="intro-kicker" id="introStatus">SCHEDULED REEL · 2025.03.10 — 2027.01.01</p>
+
+        <article class="pass-card">
+          <div class="pass-stamp" aria-hidden="true">
+            <span>定时寄出</span>
+            <small>2026·12</small>
+          </div>
+          <p class="pass-code">PRIVATE SCREENING · NO. 0662</p>
+          <h1 class="pass-title">第 <em id="heroFrameNum">662</em> 帧</h1>
+          <p class="pass-sub" id="heroSub">从第一次看见你，到跨进新的一年</p>
+
+          <div class="pass-divider"></div>
+
+          <div class="pass-clock">
+            <span class="clock-label" id="clockLabel">距 2027 新年零点</span>
+            <strong class="clock-value" id="clockValue">00天 00:00:00</strong>
+          </div>
+
+          <div class="pass-meta">
+            <div>
+              <span>FIRST SEEN</span>
+              <strong>2025.03.10</strong>
+            </div>
+            <div>
+              <span>TO</span>
+              <strong>UU</strong>
+            </div>
+            <div>
+              <span>BY</span>
+              <strong>YG</strong>
+            </div>
+          </div>
+
+          <button id="startSealBtn" class="seal-trigger" type="button">
+            <span class="seal-dot" aria-hidden="true"></span>
+            <span>轻点启封 · 开始放映</span>
+          </button>
+        </article>
+
+        <p class="intro-note">提前定好时间寄出的跨年胶片，找个安静的几分钟慢慢看。</p>
+        <button id="quietStartBtn" class="quiet-link" type="button">安静放映</button>
+      </div>
+    </section>
+
+    <!-- ACT 1: Interactive 35mm Film Strip & Darkroom Develop -->
+    <section class="act" data-act="1">
+      <div class="act-head">
+        <p class="intro-kicker">ACT 02 · 35MM CONTACT SHEET</p>
+        <h2 class="act-title">拨动胶片，亲手显影这六帧</h2>
+        <p class="act-sub">轻点每一帧暗房底片，让被记住的日子亮起来</p>
+      </div>
+
+      <div class="film-viewport">
+        <div class="sprocket-row top" aria-hidden="true"></div>
+        <div class="film-strip" id="filmStrip">
+          <article class="film-frame" data-frame="0" tabindex="0" role="button" aria-label="显影第 01 帧：2025年3月10日 初见">
+            <div class="frame-head">
+              <span>FRAME 01</span>
+              <span class="frame-gap">DAY 1</span>
+            </div>
+            <div class="frame-photo art-first-seen">
+              <div class="art-blur-circle c1"></div>
+              <div class="art-blur-circle c2"></div>
+              <div class="art-crosshair"></div>
+              <span class="develop-badge">点击显影</span>
+            </div>
+            <div class="frame-body">
+              <div class="frame-date-row">
+                <time>2025 · 03 · 10</time>
+                <span class="frame-tag">初见</span>
+              </div>
+              <p class="frame-caption">第一次出现在我视线里的那天，镜头甚至还没对焦。</p>
+            </div>
+          </article>
+
+          <article class="film-frame" data-frame="1" tabindex="0" role="button" aria-label="显影第 02 帧：2025年11月13日 心动">
+            <div class="frame-head">
+              <span>FRAME 02</span>
+              <span class="frame-gap">隔了 248 天</span>
+            </div>
+            <div class="frame-photo art-crush">
+              <div class="art-horizon"></div>
+              <div class="art-snow s1"></div>
+              <div class="art-snow s2"></div>
+              <div class="art-snow s3"></div>
+              <span class="develop-badge">点击显影</span>
+            </div>
+            <div class="frame-body">
+              <div class="frame-date-row">
+                <time>2025 · 11 · 13</time>
+                <span class="frame-tag">心动</span>
+              </div>
+              <p class="frame-caption">雪还没落，心里已经先有了季节。</p>
+            </div>
+          </article>
+
+          <article class="film-frame" data-frame="2" tabindex="0" role="button" aria-label="显影第 03 帧：2026年5月1日 回应">
+            <div class="frame-head">
+              <span>FRAME 03</span>
+              <span class="frame-gap">隔了 169 天</span>
+            </div>
+            <div class="frame-photo art-spring">
+              <div class="art-wind w1"></div>
+              <div class="art-wind w2"></div>
+              <div class="art-wind w3"></div>
+              <span class="develop-badge">点击显影</span>
+            </div>
+            <div class="frame-body">
+              <div class="frame-date-row">
+                <time>2026 · 05 · 01</time>
+                <span class="frame-tag">回应</span>
+              </div>
+              <p class="frame-caption">春风里，原本普通的日子忽然有了名字。</p>
+            </div>
+          </article>
+
+          <article class="film-frame" data-frame="3" tabindex="0" role="button" aria-label="显影第 04 帧：2026年5月23日 出发">
+            <div class="frame-head">
+              <span>FRAME 04</span>
+              <span class="frame-gap">隔了 22 天</span>
+            </div>
+            <div class="frame-photo art-start">
+              <div class="art-orbit o1"></div>
+              <div class="art-orbit o2"></div>
+              <div class="art-dot d1"></div>
+              <div class="art-dot d2"></div>
+              <span class="develop-badge">点击显影</span>
+            </div>
+            <div class="frame-body">
+              <div class="frame-date-row">
+                <time>2026 · 05 · 23</time>
+                <span class="frame-tag">出发</span>
+              </div>
+              <p class="frame-caption">不再只是悄悄喜欢，是认真走向你。</p>
+            </div>
+          </article>
+
+          <article class="film-frame" data-frame="4" tabindex="0" role="button" aria-label="显影第 05 帧：2026年12月25日 圣诞">
+            <div class="frame-head">
+              <span>FRAME 05</span>
+              <span class="frame-gap">隔了 216 天</span>
+            </div>
+            <div class="frame-photo art-xmas">
+              <div class="art-candle"></div>
+              <div class="art-glow"></div>
+              <span class="develop-badge">点击显影</span>
+            </div>
+            <div class="frame-body">
+              <div class="frame-date-row">
+                <time>2026 · 12 · 25</time>
+                <span class="frame-tag">圣诞</span>
+              </div>
+              <p class="frame-caption">刚一起走过的第一个圣诞，暖意还留在画面里。</p>
+            </div>
+          </article>
+
+          <article class="film-frame future-frame" data-frame="5" tabindex="0" role="button" aria-label="显影第 06 帧：2027年1月1日 未完待续">
+            <div class="frame-head">
+              <span>FRAME 06</span>
+              <span class="frame-gap" id="frame6Gap">第 662 天</span>
+            </div>
+            <div class="frame-photo art-future">
+              <span class="future-year" id="frame6Year">2027</span>
+              <span class="future-label">TO BE CONTINUED</span>
+              <span class="develop-badge">点击显影</span>
+            </div>
+            <div class="frame-body">
+              <div class="frame-date-row">
+                <time id="frame6Date">2027 · 01 · 01</time>
+                <span class="frame-tag">新岁</span>
+              </div>
+              <p class="frame-caption">这一帧先空着，等我们把新的一年慢慢拍满。</p>
+            </div>
+          </article>
         </div>
-        <h1 class="display-title" id="heroTitle">跨向新的<em>一年</em></h1>
-        <div class="hairline-rule"></div>
+        <div class="sprocket-row bottom" aria-hidden="true"></div>
+      </div>
 
-        <p class="hero-countdown-label" id="heroCountdownLabel">距离新年零点还有</p>
-        <dl class="hero-countdown" id="heroCountdown" aria-live="off">
-          <div><dd id="cdDays">00</dd><dt>天</dt></div>
-          <div><dd id="cdHours">00</dd><dt>时</dt></div>
-          <div><dd id="cdMinutes">00</dd><dt>分</dt></div>
-          <div><dd id="cdSeconds">00</dd><dt>秒</dt></div>
-        </dl>
-
-        <p class="hero-lead">
-          旧年翻篇，烟火升起，<br />
-          新的一页想和 <span class="gold-ink" id="coverTo">UU</span> 一起写。
-        </p>
-
-        <button id="igniteBtn" class="ignite-btn" type="button" aria-label="长按点燃跨年烟火">
-          <svg class="hold-progress-ring" viewBox="0 0 116 116" aria-hidden="true">
-            <circle class="ring-track" cx="58" cy="58" r="52" />
-            <circle class="ring-fill" id="ringFill" cx="58" cy="58" r="52" />
-          </svg>
-          <span class="hold-core">
-            <svg class="spark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-              <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
-            </svg>
+      <div class="strip-footer">
+        <div class="develop-meter">
+          <span id="developCount">已显影 0 / 6</span>
+          <span class="meter-dots" id="meterDots" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
           </span>
-        </button>
-
-        <p class="hold-caption" id="holdCaption">长按点燃第一束跨年烟火</p>
-        <p class="cover-live-meta" id="coverLiveText">SINCE 2025.11.13 · DAY 000</p>
-        <button class="subtle-enter" id="quickEnterBtn" type="button">安静进入</button>
-      </div>
-    </section>
-
-    <!-- Scene 1: Interactive Midnight Fireworks Sky -->
-    <section class="scene" data-scene="1">
-      <div class="scene-head overlay-head">
-        <p class="eyebrow">01 · MIDNIGHT FIREWORKS</p>
-        <h2 class="serif-title">点亮今夜的整片星空</h2>
-      </div>
-
-      <div class="firework-stage" id="fireworkStage" role="button" tabindex="0" aria-label="轻点屏幕绽放烟火">
-        <div class="sky-reticle" id="skyReticle" aria-hidden="true">
-          <span class="reticle-ring"></span>
-          <span class="reticle-label">轻点夜空</span>
         </div>
-        <div id="floatingWish" class="floating-wish" aria-live="polite"></div>
-      </div>
-
-      <div class="scene-foot overlay-foot">
-        <button id="preview" type="button">提前感受零点十秒</button>
-        <p class="soft-caption" id="fwHint">点亮三束烟火，收下一份惊喜（<span id="fwCount">0</span>/3）</p>
-        <button class="text-cta next-btn" data-next="2" type="button">
-          <span>翻阅岁月星历</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
-      </div>
-    </section>
-
-    <!-- Scene 2: Shared Time Almanac & Key Milestones -->
-    <section class="scene" data-scene="2">
-      <div class="scene-head">
-        <p class="eyebrow">02 · 2025.11.13 — 2027</p>
-        <h2 class="serif-title poetic-sub">所有被记住的日子，<br />都在帮我们走向新年。</h2>
-      </div>
-
-      <div class="monument-clock" aria-live="off">
-        <div class="monument-num-row">
-          <span class="monument-num" id="elDays">000</span>
-          <span class="monument-unit">DAYS</span>
+        <p class="easter-egg" id="easterEgg">左右滑动切换底片 · 轻点画面显影</p>
+        <div class="strip-actions">
+          <button id="previewMidnightBtn" class="quiet-pill" type="button">提前看零点十秒</button>
+          <button class="amber-btn go-act" data-target="2" type="button">播放片尾字幕 →</button>
         </div>
-        <p class="monument-hms">
-          <span id="elHours">00</span> : <span id="elMinutes">00</span> : <span id="elSeconds">00</span>
-        </p>
-        <p class="ny-status-pill" id="nyLiveLine">正在同步新年时刻…</p>
-      </div>
-
-      <ol class="almanac-list">
-        <li class="a-node">
-          <span class="a-dot vermilion"></span>
-          <div class="a-text">
-            <div class="a-meta">
-              <time>2025 · 11 · 13</time>
-              <span class="a-count" id="tlCount0">第 0 天</span>
-            </div>
-            <p class="a-line">那天雪还没落，心里已经先有了季节。</p>
-          </div>
-        </li>
-        <li class="a-node">
-          <span class="a-dot gold"></span>
-          <div class="a-text">
-            <div class="a-meta">
-              <time>2026 · 05 · 01</time>
-              <span class="a-count" id="tlCount1">第 0 天</span>
-            </div>
-            <p class="a-line">春风里的回应，让普通日子有了名字。</p>
-          </div>
-        </li>
-        <li class="a-node">
-          <span class="a-dot amber"></span>
-          <div class="a-text">
-            <div class="a-meta">
-              <time>2026 · 05 · 23</time>
-              <span class="a-count" id="tlCount2">第 0 天</span>
-            </div>
-            <p class="a-line">正式出发的日子，认真走向彼此。</p>
-          </div>
-        </li>
-        <li class="a-node">
-          <span class="a-dot jade"></span>
-          <div class="a-text">
-            <div class="a-meta">
-              <time>2026 · 12 · 25</time>
-              <span class="a-count" id="tlCount3">第 0 天</span>
-            </div>
-            <p class="a-line">一起走过的圣诞夜，暖意留在心底。</p>
-          </div>
-        </li>
-        <li class="a-node active-node">
-          <span class="a-dot star">✦</span>
-          <div class="a-text">
-            <div class="a-meta">
-              <time id="tlTargetDate">2027 · 01 · 01 — ∞</time>
-              <span class="a-count live" id="tlCount4">即将抵达</span>
-            </div>
-            <p class="a-line">一起跨向新年，往后岁岁年年。</p>
-          </div>
-        </li>
-      </ol>
-
-      <div class="scene-foot compact">
-        <button class="text-cta next-btn" data-next="3" type="button">
-          <span>启封跨年长信</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
       </div>
     </section>
 
-    <!-- Scene 3: Red-Gold Folded New Year Letter -->
-    <section class="scene" data-scene="3">
-      <div class="scene-head">
-        <p class="eyebrow">03 · NEW YEAR LETTER</p>
-        <h2 class="serif-title">写在旧岁与新岁之间</h2>
-      </div>
+    <!-- ACT 2: Rolling End Credits (Hold to Pause, Scroll Freely) -->
+    <section class="act" data-act="2">
+      <div class="credits-mask" id="creditsMask">
+        <div class="credits-scroll" id="creditsScroll">
+          <div class="credits-block lead">
+            <p class="credits-kicker">END CREDITS</p>
+            <h2 class="credits-title">寄自过去的<br />跨年放映室</h2>
+          </div>
 
-      <div class="scroll-stage">
-        <div class="ny-envelope" id="nyEnvelope" role="button" tabindex="0" aria-label="轻点启封新年信笺">
-          <div class="env-back"></div>
-          <div class="letter-paper" id="letterPaper">
-            <div class="letter-inner">
-              <div class="letter-header-line">
-                <span class="letter-stamp-mini">贺岁</span>
-                <span class="letter-to" id="letterTo">UU：</span>
-              </div>
-              <div class="letter-body" id="letterBody"></div>
-              <p class="letter-sign" id="letterFrom">—— YG</p>
-              <p class="letter-date" id="letterDate">2026年12月 · 跨年之际</p>
-            </div>
+          <div class="credits-block">
+            <p class="credits-role">WRITTEN FOR</p>
+            <p class="credits-name">UU</p>
           </div>
-          <div class="env-front">
-            <div class="env-gold-border"></div>
+
+          <div class="credits-block prose">
+            <p>UU：</p>
+            <p>这封邮件是提前定好时间寄出的。</p>
+            <p>这段时间我暂时没法随时联系你，</p>
+            <p>怕跨年的时候错过零点，</p>
+            <p>所以提前把这一卷胶片洗好了。</p>
+            <p class="gap">回头数一数才发现，</p>
+            <p>从 2025 年 3 月 10 日第一次看见你，</p>
+            <p>到 2027 年的零点，</p>
+            <p>已经走了整整 662 天。</p>
+            <p class="gap">从一开始的默默留意，</p>
+            <p>到冬天心动、春风回应、五月出发，</p>
+            <p>再到刚刚一起走过的圣诞夜。</p>
+            <p class="gap">此刻或许没法立刻回你消息，</p>
+            <p>但我想你知道——</p>
+            <p>跨年的这一页，我早就替你留好了。</p>
+            <p class="gap">新的一年不急着许太大的愿，</p>
+            <p>只愿你照顾好自己，</p>
+            <p>平安、欢喜，睡得安稳。</p>
+            <p class="gap">等我能联系你的时候，</p>
+            <p>我们再把下一帧拍下去。</p>
           </div>
-          <div class="env-flap"></div>
-          <div class="env-seal" id="envSeal">
-            <span>启</span>
+
+          <div class="credits-block">
+            <p class="credits-role">FIRST SEEN</p>
+            <p class="credits-val">2025 · 03 · 10</p>
+          </div>
+          <div class="credits-block">
+            <p class="credits-role">FALLING</p>
+            <p class="credits-val">2025 · 11 · 13</p>
+          </div>
+          <div class="credits-block">
+            <p class="credits-role">ANSWERED</p>
+            <p class="credits-val">2026 · 05 · 01</p>
+          </div>
+          <div class="credits-block">
+            <p class="credits-role">BEGAN</p>
+            <p class="credits-val">2026 · 05 · 23</p>
+          </div>
+          <div class="credits-block">
+            <p class="credits-role">FIRST CHRISTMAS</p>
+            <p class="credits-val">2026 · 12 · 25</p>
+          </div>
+          <div class="credits-block">
+            <p class="credits-role">PRODUCED BY</p>
+            <p class="credits-name">YG</p>
+          </div>
+
+          <div class="credits-block end-pad">
+            <p class="credits-fin">—— 未完待续 ——</p>
           </div>
         </div>
-        <p class="envelope-tip" id="envelopeTip">轻点朱砂封缄 · 展开给 UU 的新年信</p>
       </div>
 
-      <div class="scene-foot compact">
-        <button class="text-cta next-btn" data-next="4" type="button">
-          <span>抽取三支新年签</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
+      <div class="credits-controls">
+        <button id="toggleScrollBtn" class="quiet-pill" type="button">暂停字幕</button>
+        <span class="credits-hint">按住字幕可暂停 · 可上下滑动</span>
+        <button class="amber-btn go-act" data-target="3" type="button">冲洗 2027 海报 →</button>
       </div>
     </section>
 
-    <!-- Scene 4: Three Vertical New Year Fortune Slips -->
-    <section class="scene" data-scene="4">
-      <div class="scene-head">
-        <p class="eyebrow">04 · THREE FORTUNES</p>
-        <h2 class="serif-title">轻点签文，收下新年上上签</h2>
+    <!-- ACT 3: Vertical Movie Poster Studio (9:16 PNG Export) -->
+    <section class="act" data-act="3">
+      <div class="act-head compact">
+        <p class="intro-kicker">ACT 04 · FINAL PRINT</p>
+        <h2 class="act-title">亲手冲洗一张 2027 电影海报</h2>
       </div>
 
-      <div class="slips-row" id="slipsRow">
-        <button class="fortune-slip" type="button" data-slip="0" aria-label="抽取第一支新年签：平安">
-          <span class="slip-hole"></span>
-          <span class="slip-rank">上上签</span>
-          <strong class="slip-title">平安</strong>
-          <span class="slip-en">PEACE</span>
-          <span class="slip-action">轻启</span>
-        </button>
-        <button class="fortune-slip" type="button" data-slip="1" aria-label="抽取第二支新年签：欢喜">
-          <span class="slip-hole"></span>
-          <span class="slip-rank">上上签</span>
-          <strong class="slip-title">欢喜</strong>
-          <span class="slip-en">JOY</span>
-          <span class="slip-action">轻启</span>
-        </button>
-        <button class="fortune-slip" type="button" data-slip="2" aria-label="抽取第三支新年签：相伴">
-          <span class="slip-hole"></span>
-          <span class="slip-rank">上上签</span>
-          <strong class="slip-title">相伴</strong>
-          <span class="slip-en">TOGETHER</span>
-          <span class="slip-action">轻启</span>
-        </button>
-      </div>
-
-      <div class="slip-reading" id="slipReading" aria-live="polite">
-        <p class="slip-reading-tag" id="slipReadingTag">NEW YEAR FORTUNE</p>
-        <p class="slip-reading-text" id="slipReadingText">点击上方任意一支竹签，拆开属于你的新年祝愿。</p>
-        <p class="slip-progress" id="slipProgress">已收下（0/3）</p>
-      </div>
-
-      <div class="scene-foot">
-        <button class="text-cta next-btn" data-next="5" type="button">
-          <span>领取新年车票</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
-      </div>
-    </section>
-
-    <!-- Scene 5: 2026 -> 2027 Boarding Pass Keepsake Ticket & PNG Export -->
-    <section class="scene" data-scene="5">
-      <div class="scene-head">
-        <p class="eyebrow">05 · NEW YEAR PASS</p>
-        <h2 class="serif-title">封存你的新年心愿</h2>
-      </div>
-
-      <div class="wish-panel">
-        <div class="wish-form-row">
-          <input
-            id="wishInput"
-            class="wish-input"
-            type="text"
-            maxlength="36"
-            placeholder="写下一句带往新年的愿望…"
-          />
-          <button id="sendWishBtn" class="gold-pill-btn small" type="button">封存</button>
-        </div>
-
-        <article class="ticket-card" id="ticketCard">
-          <div class="ticket-sheen" aria-hidden="true"></div>
-          <div class="ticket-frame">
-            <div class="ticket-top">
-              <div>
-                <p class="ticket-eyebrow">NEW YEAR EXPRESS · FIRST CLASS</p>
-                <div class="ticket-route">
-                  <span class="route-year" id="tkFromYear">2026</span>
-                  <span class="route-arrow">
-                    <span class="route-line"></span>
-                    <span class="route-star">✦</span>
-                    <span class="route-line"></span>
-                  </span>
-                  <span class="route-year accent" id="tkToYear">2027</span>
-                </div>
-              </div>
-              <div class="ticket-stamp">
-                <span>ADMIT TWO</span>
-                <strong id="tkCode">Y &amp; U</strong>
-              </div>
+      <div class="poster-studio">
+        <article class="poster-card theme-amber" id="posterCard">
+          <div class="poster-inner">
+            <p class="poster-top">Y &amp; U · A NEW YEAR SHORT FILM</p>
+            <div class="poster-center">
+              <span class="poster-year" id="posterYear">2027</span>
+              <div class="poster-rule"></div>
+              <p class="poster-subtitle" id="posterSubtitle">愿新的一年平安顺遂，等我回来，再一起看下一场烟火。</p>
             </div>
-
-            <div class="ticket-perf"><span></span></div>
-
-            <div class="ticket-mid">
-              <p class="ticket-label">2027 WISH</p>
-              <p class="ticket-wish" id="ticketWishText">愿新的一年平安顺遂，烟火落满人间，我们依然在彼此身边。</p>
-            </div>
-
-            <div class="ticket-bottom">
-              <div>
-                <span class="tk-k">SINCE</span>
-                <span class="tk-v">2025.11.13</span>
-              </div>
-              <div>
-                <span class="tk-k">ELAPSED</span>
-                <span class="tk-v" id="ticketDays">000 DAYS</span>
-              </div>
-              <div>
-                <span class="tk-k">PASSENGER</span>
-                <span class="tk-v">YG → UU</span>
-              </div>
+            <div class="poster-credits">
+              <span>CAST · YG &amp; UU</span>
+              <span>FIRST SEEN · 2025.03.10</span>
+              <span id="posterDayLine">FRAME 662 · TO BE CONTINUED</span>
             </div>
           </div>
         </article>
 
-        <div class="ticket-actions">
-          <button id="saveTicketBtn" class="gold-pill-btn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            <span>保存高清车票</span>
-          </button>
-          <button id="fireworkBtn" class="ghost-btn" type="button">再放烟花</button>
-          <button id="replayBtn" class="ghost-btn" type="button">重回序幕</button>
-        </div>
-        <p class="save-hint" id="saveHint">心愿仅保存在本机浏览器 · 可长按保存图片</p>
-      </div>
+        <div class="studio-controls">
+          <div class="tone-picker" role="group" aria-label="选择胶片色调">
+            <button class="tone-btn active" data-tone="amber" type="button">暖金琥珀</button>
+            <button class="tone-btn" data-tone="midnight" type="button">午夜靛蓝</button>
+            <button class="tone-btn" data-tone="vermilion" type="button">复古朱砂</button>
+          </div>
 
-      <footer class="footer-note">
-        HAPPY NEW YEAR, UU · FROM YG
-      </footer>
+          <div class="subtitle-row">
+            <input
+              id="subtitleInput"
+              type="text"
+              maxlength="38"
+              placeholder="写下 2027 这部新片的副标题…"
+            />
+            <button id="saveSubBtn" class="quiet-pill solid" type="button">写入</button>
+          </div>
+
+          <div class="studio-actions">
+            <button id="exportPosterBtn" class="amber-btn" type="button">冲洗高清竖版海报</button>
+            <button id="replayReelBtn" class="quiet-pill" type="button">重放胶片</button>
+          </div>
+
+          <p class="poster-note">海报先替我们存好，等我能联系你的时候，再讲给我听。</p>
+        </div>
+      </div>
     </section>
   </main>
 
-  <div id="midnight" class="midnight-overlay" role="dialog" aria-modal="true" aria-label="零点倒数" hidden>
-    <p class="eyebrow" id="momentLabel"></p>
-    <div id="momentNumber" aria-live="polite"></div>
-    <p id="momentLine"></p>
-    <button class="ghost-btn" id="exitMoment" type="button">返回</button>
+  <!-- Film Leader 3-2-1 Countdown Overlay -->
+  <div id="leaderOverlay" class="leader-overlay" aria-hidden="true" hidden>
+    <div class="leader-circle">
+      <div class="leader-cross h"></div>
+      <div class="leader-cross v"></div>
+      <span id="leaderNum">3</span>
+    </div>
+    <p class="leader-tip">PROJECTOR WARMING UP</p>
   </div>
-  <dialog id="passPreview" aria-label="车票预览">
-    <img alt="新年纪念车票" id="passImage">
-    <p>长按图片保存，或点击下载</p>
-    <a class="gold-pill-btn" id="downloadPass">下载 PNG</a>
-    <button class="ghost-btn" id="closePass">返回</button>
+
+  <!-- Midnight 10-Second Countdown Overlay (Transparent over dustCanvas) -->
+  <div id="midnightOverlay" class="midnight-overlay" role="dialog" aria-modal="true" aria-label="零点十秒倒数" hidden>
+    <p class="intro-kicker" id="midnightLabel">Y &amp; U · MIDNIGHT</p>
+    <div id="midnightNumber" aria-live="polite">10</div>
+    <p id="midnightLine">和我一起，数到新年</p>
+    <button id="exitMidnightBtn" class="quiet-pill" type="button">返回放映室</button>
+  </div>
+
+  <!-- Exported Poster Preview Dialog -->
+  <dialog id="posterDialog" aria-label="海报预览">
+    <img id="posterPreviewImg" alt="2027 电影海报预览" />
+    <p class="dialog-tip">长按图片保存到相册，或点击下载</p>
+    <div class="dialog-actions">
+      <a id="downloadPosterLink" class="amber-btn">下载 9:16 PNG</a>
+      <button id="closePosterDialog" class="quiet-pill" type="button">返回</button>
+    </div>
   </dialog>
+
   <script src="./script.js"></script>
 </body>
 </html>
