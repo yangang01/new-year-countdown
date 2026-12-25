@@ -6,8 +6,26 @@ const REEL_CONFIG = {
   herName: "UU",
   myName: "YG",
   firstSeen: "2025-03-10",
-  defaultSubtitle: "愿新的一年平安顺遂，等我回来，再一起看下一场烟火。"
+  defaultSubtitle: "愿新的一年平安顺遂，等我回来，再一起看下一场烟火。",
+  // 如后续想放入真实照片，填写相对路径即可（如 "./photos/01.jpg"），留空则显示定制 SVG 插画
+  framePhotos: ["", "", "", "", "", ""]
 };
+
+// ===== Optional Real Photo Slot Loader =====
+REEL_CONFIG.framePhotos.forEach((src, idx) => {
+  if (!src) return;
+  const box = document.querySelector(`.film-frame[data-frame="${idx}"] .frame-photo`);
+  if (!box) return;
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = `第 ${idx + 1} 帧记忆`;
+  img.className = "real-photo";
+  img.onload = () => {
+    const svg = box.querySelector("svg.frame-svg");
+    if (svg) svg.remove();
+  };
+  box.prepend(img);
+});
 
 const pad2 = (n) => String(Math.floor(Math.max(0, n))).padStart(2, "0");
 
@@ -615,6 +633,8 @@ function tick() {
     posterYear.textContent = String(state.displayYear);
     document.getElementById("frame6Year").textContent = String(state.displayYear);
     document.getElementById("frame6Date").textContent = `${state.displayYear} · 01 · 01`;
+    const stamp = document.getElementById("frame6Stamp");
+    if (stamp) stamp.textContent = `'${String(state.displayYear).slice(-2)} 01 01`;
   }
 
   document.getElementById("headerCounter").textContent = `DAY ${days}`;
