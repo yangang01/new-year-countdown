@@ -350,11 +350,40 @@ html, body {
 .pass-stamp small { font-family: var(--mono); font-size: 8.5px; margin-top: 2px; opacity: 0.85; }
 
 .pass-code {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-family: var(--mono);
   font-size: 9.5px;
   letter-spacing: 0.2em;
   color: var(--amber);
+}
+
+.pass-hero-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border: 1px solid rgba(229, 184, 105, 0.28);
+}
+.pass-hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pass-hero-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(13, 11, 10, 0.72);
+  border: 1px solid rgba(245, 223, 176, 0.35);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--amber-soft);
 }
 
 .pass-title {
@@ -557,12 +586,12 @@ html, body {
 .frame-photo {
   position: relative;
   width: 100%;
-  aspect-ratio: 32 / 22;
+  aspect-ratio: 16 / 9;
   border-radius: 5px;
   overflow: hidden;
   background: #1d1814;
-  filter: grayscale(0.85) brightness(0.46) blur(5px);
-  transition: filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: grayscale(0.72) brightness(0.55) blur(4px);
+  transition: filter 0.85s cubic-bezier(0.22, 1, 0.36, 1);
   display: grid;
   place-items: center;
 }

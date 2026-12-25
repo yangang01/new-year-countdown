@@ -8,7 +8,14 @@ const REEL_CONFIG = {
   firstSeen: "2025-03-10",
   defaultSubtitle: "愿新的一年平安顺遂，等我回来，再一起看下一场烟火。",
   // 如后续想放入真实照片，填写相对路径即可（如 "./photos/01.jpg"），留空则显示定制 SVG 插画
-  framePhotos: ["", "", "", "", "", ""]
+  framePhotos: [
+    "./photos/01.jpg",
+    "./photos/02.jpg",
+    "", // 03 临时 503，先使用定制 SVG 春风插画，无 404 报错
+    "./photos/04.jpg",
+    "./photos/05.jpg",
+    "./photos/06.jpg"
+  ]
 };
 
 // ===== Optional Real Photo Slot Loader =====
